@@ -65,19 +65,24 @@ All values enter through the registry (§5.3); those marked *assumption* need a 
 
 - **Python ≥ 3.12**, `src/` layout, package name `e2seal` (rename allowed before T0.1 closes).
 - Environment, lockfile and tasks via **pixi** (conda-forge first, PyPI where needed), configured in `pyproject.toml` under `[tool.pixi]`. Platforms: `win-64` and `linux-64`. Prefer conda-forge for compiled dependencies (IPhreeqc if available, later OpenGeoSys, HDF5).
-- **PHREEQC (USGS) through IPhreeqc**, accessed by a Python binding chosen in T0.3. Candidates: `phreeqpy`, `phreeqpython` (Vitens), `IPhreeqcPy`. Selection criteria: runs on Windows 11 and Linux; accepts raw PHREEQC input strings; supports KINETICS/RATES and SELECTED_OUTPUT; one independent instance per worker process; maintained, permissive licence.
+- **PHREEQC (USGS)**, two interfaces, both confirmed in T0.3:
+    - **Stage 0 (batch):** IPhreeqc through a maintained Python binding (lead candidate `phreeqpy`; `phreeqpython` wraps VIPhreeqc rather than stock PHREEQC 3, and `IPhreeqcPy` appears unmaintained).
+    - **Stage 1 (column):** **PhreeqcRM** (USGS reactive-transport module, `phreeqcrm` Python package), which holds per-cell chemical state and exchanges concentration arrays with the transport code. Its built-in threading must honour the worker cap in §5.5.
+    - Selection criteria: runs on Windows 11 and Linux (prefer conda-forge packages); supports KINETICS/RATES; one independent instance per worker; maintained, permissive licence.
 - Typer CLI, pydantic models, pandas/pyarrow for tables, matplotlib for figures, pytest, ruff.
-- Water properties for the column: IAPWS-IF97 via a maintained package chosen in T1.2 (candidates: `iapws`, CoolProp).
+- Water properties for the column: IAPWS-IF97 via a maintained package chosen in T0.3, ADR 0003 (candidates: `iapws`, CoolProp).
 
 ### 5.2 Design principle
 
-Python **generates PHREEQC input text** from templates, PHREEQC does the chemistry, and Python **parses SELECTED_OUTPUT into typed tables**. All binding-specific code lives in `e2seal.engine`, so the binding can be swapped without touching anything else.
+- **Stage 0 and all initialisation:** Python **generates PHREEQC input text** from templates, PHREEQC does the chemistry, and Python **parses SELECTED_OUTPUT into typed tables**.
+- **Stage 1 time stepping:** PhreeqcRM is initialised once from the same templates, then stepped statefully (concentration arrays in and out, `RunCells`). Solution and kinetic state are never rebuilt from text between steps, which avoids charge-balance and H/O drift.
+- All PHREEQC-specific code lives in `e2seal.engine`, so either interface can be swapped without touching anything else.
 
 ### 5.3 Parameter registry and bibliography
 
 - Every numeric input is a registry entry in `data/registry/*.yaml`: `id`, `value` (SI), `unit`, `kind` (`sourced` | `derived` | `assumption`), `source` (CSL-JSON key plus page, table or equation), `notes`.
 - Bibliography in `data/bib/references.json` (CSL-JSON).
-- Exempt from the registry: CODATA physical constants and numerical tolerances.
+- Exempt from the registry: CODATA physical constants, numerical tolerances, **experiment sweep coordinates** (the grids in §7.2 and §8.3) and **numerical controls** (cell sizes, Courant limit, output-step counts, solver settings). These live in pydantic-validated scenario configs, not the registry. The registry holds physical, chemical, rock, reagent and site parameters only.
 - Every report ends with a provenance table of every parameter it used.
 
 ### 5.4 Proposed module map
@@ -88,7 +93,7 @@ Python **generates PHREEQC input text** from templates, PHREEQC does the chemist
 | `units` | SI ↔ PHREEQC unit conversion (°C, atm, mol/kgw); used only by `engine` |
 | `reagents` | Reagent phase assemblages, densities, trace-element hosts |
 | `kinetics` | Rate-law parameters and generated PHREEQC RATES blocks |
-| `engine` | Binding adapter: run input, return parsed tables, record PHREEQC and database versions |
+| `engine` | IPhreeqc adapter (run input, return parsed tables) and PhreeqcRM adapter (stateful cell arrays); records PHREEQC, database and binding versions |
 | `batch` | Stage 0 experiment builders (E0.1–E0.5) |
 | `column` | Stage 1 grid, heat solver, flow solver, operator-split coupling |
 | `metrics` | Solid-volume change, CO₂ uptake, permeability, location and trace-metal metrics |
@@ -99,8 +104,9 @@ Python **generates PHREEQC input text** from templates, PHREEQC does the chemist
 ### 5.5 Runs, outputs and reproducibility
 
 - Scenarios are YAML files in `scenarios/` that reference registry ids and declare overrides.
-- Each run writes to `results/<stage>/<scenario>/<input-hash>/`: tables (Parquet, with CSV export), and `manifest.json` holding the input hash, git commit, PHREEQC version, database file hash and binding version.
-- Runs are deterministic. Identical inputs reuse cached results.
+- Each run writes to `results/<stage>/<scenario>/<run-key>/`: tables (Parquet, with CSV export), and `manifest.json` holding the run key, git commit, PHREEQC version, database file hash and binding version.
+- **Run key** = SHA-256 over: the fully resolved run payload (scenario merged with every registry and reagent value it uses), the rendered PHREEQC input text, the database and overlay SHA-256, and an engine/solver schema version bumped whenever rate generators or solvers change meaning. Hashing the scenario YAML alone is not enough: it misses edits to the registry, reagents, rate generators and database.
+- Runs are deterministic. Identical run keys reuse cached results.
 - **Parallelism:** a process pool whose default size is `max(1, floor(0.5 × logical CPUs))`, overridable with `--workers`. Never default to all cores.
 - `results/` is git-ignored; `reports/` and small test fixtures are committed.
 
@@ -112,7 +118,8 @@ MIT for code, CC-BY-4.0 for docs and reports, copyright Steven Aston. `CITATION.
 
 ### 6.1 Thermodynamic database
 
-- Baseline: `llnl.dat` (ships with PHREEQC). Cross-check: Thermoddem (PHREEQC format). Final choice in T0.4.
+- Candidates benchmarked in T0.4: `phreeqc.dat`, `llnl.dat` and Thermoddem. Known issue: stock `llnl.dat` and Thermoddem may lack Peng–Robinson critical constants for CO₂(g) and H₂O(g) (PHREEQC then falls back to ideal-gas behaviour, badly overstating CO₂ fugacity at 15–35 MPa) and the Appelo et al. (2014) molar-volume (`-Vm`) pressure corrections. `phreeqc.dat` has both but lacks slag, ash and C-S-H phases.
+- A **versioned, checksummed database overlay** is permitted: a base database plus a sourced block of added or corrected phases (e.g. Peng–Robinson and `-Vm` data for the CO₂–H₂O–carbonate–silica system, or waste and C-S-H phases). The overlay lives in `data/thermo/`, every entry has provenance, and its hash goes in every run manifest. Final choice in T0.4 (ADR 0002).
 - Activity model: the database default (B-dot for `llnl.dat`). Flag any run whose ionic strength exceeds 1 mol/kg; Pitzer data lack many phases needed here.
 
 ### 6.2 CO₂
@@ -129,7 +136,7 @@ $$r = \sum_m k_{25,m}\exp\left[-\frac{E_{a,m}}{R}\left(\frac{1}{T}-\frac{1}{298.
 
 - Parameters from Palandri & Kharaka (2004) unless noted; basaltic glass from Gislason & Oelkers (2003).
 - Reactive surface area from particle size: $A = 6\phi_r/(\rho d)$ per kg, where $\phi_r$ is a roughness factor (registry). Diameter sweep: 10, 50, 200 µm.
-- Secondary phases precipitate at equilibrium by default, with a carbonate nucleation threshold (saturation index 0, 0.5, 1.0) as a sweep. Kinetic precipitation is an option per phase.
+- Secondary phases: **kinetic precipitation is required** for magnesite, quartz and chalcedony (all strongly inhibited at these temperatures, magnesite especially below about 120 °C), and for calcite where rate data allow, with a nucleation term rather than a fixed saturation-index offset. **Equilibrium precipitation is run only as an upper bound** and is always reported beside the kinetic result. A fixed saturation-index offset in EQUILIBRIUM_PHASES is not used: it holds the fluid permanently supersaturated rather than modelling nucleation and growth.
 - Allowed secondary phases: calcite, magnesite, siderite, amorphous silica, chalcedony, kaolinite, smectites available in the database, tobermorite and xonotlite (for pozzolanic runs), hematite and goethite. Dolomite is suppressed by default (kinetically inhibited) and enabled as a sensitivity.
 
 ### 6.4 Reagents
@@ -148,6 +155,7 @@ $$r = \sum_m k_{25,m}\exp\left[-\frac{E_{a,m}}{R}\left(\frac{1}{T}-\frac{1}{298.
 - Compositions start from typical published values (each with provenance), to be replaced by supplier assays later.
 - Glassy and poorly characterised phases use documented **surrogate** phases and rate laws; results for those reagents are reported as bounds.
 - Trace elements Cr, V, Ni, As and Se are assigned to a host phase and released congruently with it.
+- **Redox:** baseline is an **anoxic, rock-buffered** fluid (pe set by Fe(II)/Fe(III) equilibrium with the host assemblage). Sensitivity: **oxic** conditioning water (air-saturated at the surface, dissolved O₂ from the registry). Cr(III)/Cr(VI), V, As and Se speciation and Fe(II) oxidation from slag and biotite differ by orders of magnitude between the two, so both are reported for every waste run.
 - Solid-volume change uses molar volumes from the database, or published values where the database lacks them (with provenance).
 
 ## 7. Stage 0 — batch geochemistry
@@ -166,7 +174,7 @@ $$r = \sum_m k_{25,m}\exp\left[-\frac{E_{a,m}}{R}\left(\frac{1}{T}-\frac{1}{298.
 | ID | Design | Grid |
 | --- | --- | --- |
 | E0.1 | Equilibrium sweep, excess CO₂ | reagent × T {90, 120, 150, 180, 204, 222, 250 °C} × P {15, 25, 35 MPa} × solid:water {0.5, 1, 2 kg/kg} |
-| E0.2 | Kinetic time series, log-spaced output to 10 years | reagent × T subset {104, 150, 204, 222 °C} × P 25 MPa × d {10, 50, 200 µm} × nucleation threshold {0, 0.5, 1.0} |
+| E0.2 | Kinetic time series (kinetic secondary precipitation per §6.3), log-spaced output to 10 years | reagent × T subset {104, 150, 204, 222 °C} × P 25 MPa × d {10, 50, 200 µm} × redox {anoxic, oxic} × precipitation model {kinetic, equilibrium bound} |
 | E0.3 | Thermal step: equilibrate fluid with reagent and CO₂ at T_A, separate the fluid, heat to T_B at constant P, precipitate | T_A {90, 104, 120 °C} × T_B {180, 204, 222 °C} × reagent |
 | E0.4 | Cooling step: equilibrate fluid with host granitoid at T_B, cool to T_A, precipitate | T_B {204, 222, 238 °C} × T_A {90, 104, 120 °C} |
 | E0.5 | Trace-metal release, read from E0.2 runs | as E0.2 |
@@ -198,12 +206,13 @@ The basalt and olivine controls must reproduce published carbonation trends in d
 ### 8.2 Physics
 
 - **Heat:** 1D finite-volume conduction plus advection, implicit in time; rock and fluid thermal properties from the registry.
-- **Flow:** 1D single-phase Darcy flow, incompressible, with temperature-dependent density and viscosity (IAPWS-IF97) and a gravity term. Boundary conditions: a prescribed downward Darcy flux or a prescribed pressure difference.
-- **Permeability update:** Kozeny–Carman for filled (porous) cells; cubic law with aperture reduction for open-fracture cells. Option per cell type.
+- **Flow:** 1D single-phase Darcy flow, quasi-steady, conserving **mass flux** $\partial(\rho q)/\partial z = 0$ (storage neglected), with temperature- and pressure-dependent density and viscosity (IAPWS-IF97) and a gravity term. Water density falls roughly 12–15% between zone A and zone B, so volumetric flux $q$ is not constant along the column. Mass-flux conservation also matches PHREEQC's per-kg-water (molal) bookkeeping.
+- **Boundary condition:** a **prescribed pressure difference** governs the gate runs, so flow throttles naturally as the seal forms. Prescribed-flux runs are a sensitivity only, capped at a maximum pressure difference from the registry.
+- **Permeability update:** Kozeny–Carman for filled (porous) cells. Open-fracture cells use the **continuum** cubic law for aperture $a$ and fracture spacing $s$ (fracture porosity $\phi = a/s$), not the single-slot value $a^2/12$:
 
-$$k = k_0\left(\frac{\phi}{\phi_0}\right)^3\left(\frac{1-\phi_0}{1-\phi}\right)^2,\qquad k_f=\frac{a^2}{12}$$
+$$k = k_0\left(\frac{\phi}{\phi_0}\right)^3\left(\frac{1-\phi_0}{1-\phi}\right)^2,\qquad k_{\text{cell}}=\frac{a^3}{12\,s}=k_0\left(\frac{\phi}{\phi_0}\right)^3$$
 
-- **Chemistry:** one PHREEQC cell per grid cell, coupled by sequential non-iterative operator splitting. The time step is limited to a Courant number of 1 or less and to at most 1% porosity change per step (adaptive).
+- **Chemistry:** one PhreeqcRM cell per grid cell, coupled by sequential non-iterative operator splitting. The time step is limited to a Courant number of 1 or less and to at most 1% porosity change per step (adaptive).
 
 ### 8.3 Initial and boundary conditions
 
@@ -223,7 +232,9 @@ $$k = k_0\left(\frac{\phi}{\phi_0}\right)^3\left(\frac{1-\phi_0}{1-\phi}\right)^
 
 Pass if, for at least one mix and placement:
 
-1. effective vertical permeability across the seal and boundary interval (harmonic mean) falls **at least 100×** within **2 years**; and
+Runs use the prescribed-pressure-difference boundary condition (§8.2).
+
+1. effective vertical permeability across the seal and boundary interval (harmonic mean) falls **at least 100×** within **2 years**, measured against the **post-placement** value $k(t=0^+)$, i.e. chemical sealing alone. The drop from the unfilled open-fracture value $k_{\text{open}}$ is reported alongside but does not count toward the gate; and
 2. the top 10 m of the column keeps **at least 10%** of its initial permeability until the reagent layer has reacted (no inlet clogging); and
 3. **at least 70%** of the precipitated volume lies in the reagent layer plus the boundary layer.
 
@@ -263,6 +274,9 @@ All gate thresholds in §7.4 and §8.5 are proposals. Agents must not change the
 - Parkhurst, D. L., & Appelo, C. A. J. (2013). PHREEQC version 3. USGS Techniques and Methods 6-A43.
 - Palandri, J. L., & Kharaka, Y. K. (2004). Rate parameters of water–mineral interaction kinetics. USGS Open-File Report 2004-1068.
 - Gislason, S. R., & Oelkers, E. H. (2003). Basaltic glass dissolution rates. Geochimica et Cosmochimica Acta.
+- Appelo, C. A. J., Parkhurst, D. L., & Post, V. E. A. (2014). Equations for calculating hydrogeochemical reactions of minerals and gases such as CO₂ at high pressures and temperatures. Geochimica et Cosmochimica Acta.
+- Charlton, S. R., & Parkhurst, D. L. (2011). Modules based on the geochemical model PHREEQC for use in scripting and programming languages. Computers & Geosciences. (IPhreeqc)
+- Parkhurst, D. L., & Wissmeier, L. (2015). PhreeqcRM: a reaction module for transport simulators based on the geochemical model PHREEQC. Advances in Water Resources.
 - Duan, Z., & Sun, R. (2003). CO₂ solubility in pure water and NaCl solutions. Chemical Geology.
 - Plummer, L. N., & Busenberg, E. (1982). Calcite solubility, 0–90 °C, in CO₂–H₂O solutions. Geochimica et Cosmochimica Acta.
 - Phillips, A. J., et al. (2016). Fracture sealing with microbially induced calcium carbonate precipitation: a field study. Environmental Science & Technology.
