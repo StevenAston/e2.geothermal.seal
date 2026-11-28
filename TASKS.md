@@ -15,7 +15,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.2 — Parameter registry and bibliography
 - **Depends:** T0.1
-- **Status:** todo
+- **Status:** done — pydantic registry, CSL-JSON loader, e2seal validate CLI, and provenance table renderer implemented and tested.
 - **Spec:** §5.3
 - **Do:** pydantic models, YAML loader for `data/registry/`, CSL-JSON loader for `data/bib/references.json`, `e2seal validate`, and a helper that renders a provenance table.
 - **Done when:** `validate` rejects, with a clear message, a parameter missing `unit` or `kind`; a `sourced` or `derived` parameter with no `source`; and a `source` key absent from the bibliography. Each failure case has a test.
