@@ -1,0 +1,11 @@
+schema_version: "1"
+id: e01_bof_slag_equilibrium
+name: "E0.1 equilibrium carbonation sweep example (BOF slag)"
+experiment: E0.1
+description: "Equilibrium reaction of BOF steel slag with CO2-saturated formation brine at T_A initial (204 C) and 25 MPa."
+reagent_id: bof_slag
+temperature_k: temp_a_initial
+pressure_pa: pore_pressure_base
+solid_water_ratio: 1.0
+redox: anoxic
+suppress_dolomite: true

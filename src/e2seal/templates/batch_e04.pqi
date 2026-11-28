@@ -1,0 +1,35 @@
+SOLUTION 1 Baseline anoxic NaCl brine at T_B
+    temp $temp_b_c
+    pressure $pressure_atm
+    pH 7.0 charge
+    pe 0.0
+    units mol/kgw
+    Na $nacl_molality
+    Cl $nacl_molality
+EQUILIBRIUM_PHASES 1 Host granitoid equilibration at T_B
+$host_phases_block
+SAVE solution 2
+END
+
+USE solution 2
+REACTION_TEMPERATURE 1
+    $temp_a_c
+REACTION_PRESSURE 1
+    $pressure_atm
+EQUILIBRIUM_PHASES 2 Precipitation on cooling from T_B to T_A
+$secondary_phases_block
+SELECTED_OUTPUT 1
+    -reset false
+    -simulation true
+    -state true
+    -step true
+    -time true
+    -temp true
+    -pH true
+    -pe true
+    -ionic_strength true
+    -water true
+    -totals C(4) Na K Ca Mg Fe Fe(2) Fe(3) Al Si S O(0)
+    -equilibrium_phases $secondary_phase_names
+    -si Calcite Magnesite(Natur) Siderite Dolomite Quartz(alpha) Chalcedony Amorphous_silica CO2(g)
+END

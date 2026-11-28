@@ -1,0 +1,11 @@
+schema_version: "1"
+id: e04_host_granitoid_cooling_step
+name: "E0.4 silica cooling step example (host granitoid)"
+experiment: E0.4
+description: "Equilibrate brine with host granitoid at zone B temperature (221.5 C), separate fluid, and cool to zone A conditioning temperature (104 C)."
+reagent_id: host_granitoid
+temp_a_k: temp_a_cooled
+temp_b_k: temp_b_initial
+pressure_pa: pore_pressure_base
+redox: anoxic
+suppress_dolomite: true

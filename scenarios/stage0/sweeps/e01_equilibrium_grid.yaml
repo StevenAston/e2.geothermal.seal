@@ -1,0 +1,32 @@
+schema_version: "1"
+id: e01_equilibrium_grid
+name: "E0.1 Stage 0 equilibrium carbonation sweep grid"
+experiment: E0.1
+description: "SPEC §7.2 full equilibrium sweep across 8 reagents x 7 temperatures x 3 pressures x 3 solid:water ratios (504 runs)."
+reagent_ids:
+  - basalt
+  - olivine
+  - bof_slag
+  - bayer_red_mud
+  - fly_ash_f
+  - fly_ash_c
+  - lime
+  - host_granitoid
+temperatures_k:
+  - 363.15
+  - 393.15
+  - 423.15
+  - 453.15
+  - temp_a_initial
+  - temp_b_initial
+  - 523.15
+pressures_pa:
+  - 15000000.0
+  - pore_pressure_base
+  - 35000000.0
+solid_water_ratios:
+  - 0.5
+  - 1.0
+  - 2.0
+suppress_dolomite_options:
+  - true

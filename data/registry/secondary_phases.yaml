@@ -1,0 +1,122 @@
+# SI standard molar volumes (m^3/mol) for non-kinetic allowed secondary phases (SPEC §6.3, §6.4).
+# Kinetic secondary phases (Calcite, Magnesite(Natur), Quartz(alpha), Chalcedony) live in kinetics.yaml.
+parameters:
+  - id: sec.siderite.molar_volume
+    value: 2.92e-5
+    unit: "m^3/mol"
+    kind: sourced
+    source:
+      key: parkhurst2013
+      locator: "phreeqc.dat Siderite -Vm (29.2 cm^3/mol)"
+
+  - id: sec.dolomite.molar_volume
+    value: 6.45e-5
+    unit: "m^3/mol"
+    kind: sourced
+    source:
+      key: parkhurst2013
+      locator: "phreeqc.dat Dolomite -Vm (64.5 cm^3/mol)"
+
+  - id: sec.kaolinite.molar_volume
+    value: 9.935e-5
+    unit: "m^3/mol"
+    kind: sourced
+    source:
+      key: parkhurst2013
+      locator: "phreeqc.dat Kaolinite -Vm (99.35 cm^3/mol)"
+
+  - id: sec.amorphous_silica.molar_volume
+    value: 2.727e-5
+    unit: "m^3/mol"
+    kind: sourced
+    source:
+      key: robie1995
+      locator: "Silica glass/vitreous SiO2 molar volume (27.27 cm^3/mol)"
+
+  - id: sec.hematite.molar_volume
+    value: 3.027e-5
+    unit: "m^3/mol"
+    kind: sourced
+    source:
+      key: robie1995
+      locator: "Table 1, hematite standard molar volume (30.27 cm^3/mol)"
+
+  - id: sec.goethite.molar_volume
+    value: 2.082e-5
+    unit: "m^3/mol"
+    kind: sourced
+    source:
+      key: robie1995
+      locator: "Table 1, goethite standard molar volume (20.82 cm^3/mol)"
+
+  - id: sec.beidellite_ca.molar_volume
+    value: 1.341e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated 2:1 dioctahedral Ca-beidellite baseline (134.10 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.beidellite_na.molar_volume
+    value: 1.341e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated 2:1 dioctahedral Na-beidellite baseline (134.10 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.beidellite_mg.molar_volume
+    value: 1.341e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated 2:1 dioctahedral Mg-beidellite baseline (134.10 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.saponite_ca.molar_volume
+    value: 1.4257e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated trioctahedral Ca-saponite baseline (142.57 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.saponite_na.molar_volume
+    value: 1.4257e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated trioctahedral Na-saponite baseline (142.57 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.saponite_mg.molar_volume
+    value: 1.4257e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated trioctahedral Mg-saponite baseline (142.57 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.nontronite_ca.molar_volume
+    value: 1.3374e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated Fe(III)-smectite Ca-nontronite baseline (133.74 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.montmorillonite_hcca.molar_volume
+    value: 1.5616e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: Ca-montmorillonite baseline (156.16 cm^3/mol, aligned with phreeqc.dat Ca-Montmorillonite -Vm) where Thermoddem omits -Vm."
+
+  - id: sec.smectite_mx80.molar_volume
+    value: 1.3492e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: dehydrated MX-80 smectite baseline (134.92 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.tobermorite_11a.molar_volume
+    value: 2.862e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: crystalline 11 A tobermorite baseline (286.2 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.tobermorite_14a.molar_volume
+    value: 3.49e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: hydrated 14 A plombierite/tobermorite baseline (349.0 cm^3/mol) where Thermoddem omits -Vm."
+
+  - id: sec.xonotlite.molar_volume
+    value: 2.648e-4
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 9: crystalline xonotlite baseline (264.8 cm^3/mol) where Thermoddem omits -Vm."

@@ -1,0 +1,30 @@
+$fluid_block
+USE solution 1
+GAS_PHASE 1 Fixed-pressure CO2-H2O headspace (excess CO2)
+    -fixed_pressure
+    -pressure $pressure_atm
+    -temperature $temp_c
+    -volume $gas_volume_l
+    CO2(g) $p_co2_atm
+    H2O(g) $p_h2o_atm
+REACTION 1 Stoichiometric reagent addition
+$reaction_block
+    1.0 in 1 steps
+EQUILIBRIUM_PHASES 2 Allowed secondary phases
+$secondary_phases_block
+SELECTED_OUTPUT 1
+    -reset false
+    -simulation true
+    -state true
+    -step true
+    -time true
+    -temp true
+    -pH true
+    -pe true
+    -ionic_strength true
+    -water true
+    -totals C(4) Na K Ca Mg Fe Fe(2) Fe(3) Al Si S Cr Cr(3) Cr(6) V V(4) V(5) Ni As As(3) As(5) Se Se(4) Se(6) O(0)
+    -equilibrium_phases $secondary_phase_names
+    -gas CO2(g) H2O(g)
+    -si Calcite Magnesite(Natur) Siderite Dolomite Quartz(alpha) Chalcedony Amorphous_silica CO2(g)
+END

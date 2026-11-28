@@ -8,9 +8,17 @@ from typing import Annotated
 import typer
 
 from e2seal import __version__
-from e2seal.engine import resolve_thermo_database
-from e2seal.reagents import load_and_validate_reagents
+from e2seal.batch import (
+    BatchRunResult,
+    BatchScenarioError,
+    build_batch_experiment,
+    load_stage0_scenario,
+    run_batch_scenarios,
+)
+from e2seal.engine import PhreeqcExecutionError, resolve_thermo_database
+from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import RegistryValidationError, load_and_validate
+from e2seal.sweep import BatchSweepError, load_stage0_sweep, run_stage0_sweep, validate_stage0_sweep
 
 DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
 DEFAULT_OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"
@@ -20,6 +28,12 @@ app = typer.Typer(
     no_args_is_help=True,
     help="Simulation study of a CO2-cured mineral seal between stacked EGS reservoirs.",
 )
+batch_app = typer.Typer(
+    name="batch",
+    no_args_is_help=True,
+    help="Stage 0 batch geochemistry experiments (E0.1-E0.5).",
+)
+app.add_typer(batch_app, name="batch")
 
 
 def _version_callback(value: bool) -> None:
@@ -66,8 +80,15 @@ def validate(
             help="Directory containing reagent YAML specifications.",
         ),
     ] = None,
+    scenarios_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--scenarios-dir",
+            help="Directory containing Stage 0 scenario YAML files.",
+        ),
+    ] = None,
 ) -> None:
-    """Validate parameter registry and reagent specs against the CSL-JSON bibliography."""
+    """Validate parameter registry, reagent specs, and Stage 0 scenarios."""
     try:
         registry, bibliography = load_and_validate(registry_dir, bib)
         default_reagents = Path("data/reagents")
@@ -80,6 +101,7 @@ def validate(
         ):
             target_reagents = default_reagents
 
+        reagent_lib: ReagentLibrary | None = None
         reagent_msg = ""
         if target_reagents is not None:
             require_all = target_reagents.resolve() == default_reagents.resolve()
@@ -91,11 +113,263 @@ def validate(
                 require_all_spec_reagents=require_all,
             )
             reagent_msg = f", {len(reagent_lib)} reagents"
-    except RegistryValidationError as exc:
+
+        default_scenarios = Path("scenarios/stage0")
+        target_scenarios: Path | None = scenarios_dir
+        if target_scenarios is None and reagent_lib is not None and default_scenarios.is_dir():
+            target_scenarios = default_scenarios
+
+        scenario_msg = ""
+        sweep_msg = ""
+        if target_scenarios is not None:
+            if not target_scenarios.is_dir():
+                raise BatchScenarioError(f"Scenarios directory not found: {target_scenarios}")
+            if reagent_lib is None:
+                raise BatchScenarioError(
+                    "Reagent directory is required to validate Stage 0 scenarios"
+                )
+            yaml_paths = sorted(
+                p
+                for p in target_scenarios.iterdir()
+                if p.is_file() and p.suffix.lower() in {".yaml", ".yml"}
+            )
+            if not yaml_paths:
+                raise BatchScenarioError(f"No scenario YAML files found in: {target_scenarios}")
+            for yaml_path in yaml_paths:
+                scen = load_stage0_scenario(yaml_path)
+                build_batch_experiment(scen, registry, reagent_lib)
+            scenario_msg = f", {len(yaml_paths)} scenarios"
+
+            sweeps_subdir = target_scenarios / "sweeps"
+            if sweeps_subdir.is_dir():
+                sweep_paths = sorted(
+                    p
+                    for p in sweeps_subdir.iterdir()
+                    if p.is_file() and p.suffix.lower() in {".yaml", ".yml"}
+                )
+                for sweep_path in sweep_paths:
+                    sweep_spec = load_stage0_sweep(sweep_path)
+                    validate_stage0_sweep(sweep_spec, registry, reagent_lib)
+                sweep_msg = f", {len(sweep_paths)} sweeps"
+    except (
+        RegistryValidationError,
+        BatchScenarioError,
+        BatchSweepError,
+        FileNotFoundError,
+    ) as exc:
         typer.echo(f"Validation failed:\n{exc}", err=True)
         raise typer.Exit(code=1) from exc
 
     typer.echo(
         f"Validation passed: {len(registry)} parameters, "
-        f"{len(bibliography)} bibliography entries{reagent_msg}."
+        f"{len(bibliography)} bibliography entries{reagent_msg}{scenario_msg}{sweep_msg}."
     )
+
+
+@batch_app.command("run")
+def batch_run(
+    scenarios: Annotated[
+        list[Path],
+        typer.Argument(help="One or more Stage 0 batch scenario YAML files."),
+    ],
+    registry_dir: Annotated[
+        Path,
+        typer.Option("--registry-dir", help="Directory containing parameter registry YAML files."),
+    ] = Path("data/registry"),
+    bib: Annotated[
+        Path,
+        typer.Option("--bib", help="Path to CSL-JSON bibliography file."),
+    ] = Path("data/bib/references.json"),
+    reagents_dir: Annotated[
+        Path,
+        typer.Option("--reagents-dir", help="Directory containing reagent YAML specifications."),
+    ] = Path("data/reagents"),
+    results_dir: Annotated[
+        Path,
+        typer.Option("--results-dir", help="Output root directory for simulation artefacts."),
+    ] = Path("results"),
+    force: Annotated[
+        bool,
+        typer.Option(
+            "--force", help="Re-run PHREEQC even if cached results exist for the run key."
+        ),
+    ] = False,
+    workers: Annotated[
+        int | None,
+        typer.Option(
+            "--workers",
+            min=1,
+            help="Worker processes (defaults to capped floor(0.5 * logical CPUs)).",
+        ),
+    ] = None,
+    timeout: Annotated[
+        float,
+        typer.Option(
+            "--timeout",
+            min=0.0,
+            help="Per-scenario PHREEQC timeout in seconds (0 disables timeout).",
+        ),
+    ] = 120.0,
+    no_progress: Annotated[
+        bool,
+        typer.Option("--no-progress", help="Disable progress bar output."),
+    ] = False,
+) -> None:
+    """Execute Stage 0 batch experiments and write Parquet/CSV tables plus manifest.json."""
+    try:
+        loaded = [load_stage0_scenario(path) for path in scenarios]
+        registry, bibliography = load_and_validate(registry_dir, bib)
+        effective_timeout: float | None = None if timeout == 0.0 else timeout
+
+        by_db: dict[tuple[str, str | None], list[int]] = {}
+        for idx, scen in enumerate(loaded):
+            by_db.setdefault((scen.database, scen.overlay), []).append(idx)
+
+        run_results: list[BatchRunResult | None] = [None] * len(loaded)
+        for (db_name, overlay_name), indices in by_db.items():
+            reagent_lib = load_and_validate_reagents(
+                reagents_dir,
+                bibliography,
+                resolve_thermo_database(db_name),
+                overlay_path=(
+                    resolve_thermo_database(overlay_name) if overlay_name is not None else None
+                ),
+            )
+            group_scenarios = [loaded[i] for i in indices]
+            group_results = run_batch_scenarios(
+                group_scenarios,
+                registry,
+                reagent_lib,
+                results_dir=results_dir,
+                force=force,
+                max_workers=workers,
+                timeout_s=effective_timeout,
+                show_progress=not no_progress,
+            )
+            for idx, res in zip(indices, group_results, strict=True):
+                run_results[idx] = res
+    except (
+        RegistryValidationError,
+        BatchScenarioError,
+        PhreeqcExecutionError,
+        FileNotFoundError,
+        ValueError,
+    ) as exc:
+        typer.echo(f"Batch run failed:\n{exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    for scen, run_result in zip(loaded, run_results, strict=True):
+        status = "cached" if run_result.from_cache else "completed"
+        typer.echo(
+            f"{scen.experiment} ({scen.id}) {status}: {len(run_result.selected_output)} rows | "
+            f"run_key={run_result.manifest.run_key[:12]} | dir={run_result.run_dir}"
+        )
+        if run_result.manifest.high_ionic_strength_warning:
+            typer.echo(
+                f"Warning: maximum ionic strength "
+                f"{run_result.manifest.max_ionic_strength:.3f} mol/kg "
+                "exceeds 1.0 mol/kg (SPEC §6.1).",
+                err=True,
+            )
+
+
+@batch_app.command("sweep")
+def batch_sweep(
+    sweeps: Annotated[
+        list[Path],
+        typer.Argument(help="One or more Stage 0 sweep YAML files."),
+    ],
+    registry_dir: Annotated[
+        Path,
+        typer.Option("--registry-dir", help="Directory containing parameter registry YAML files."),
+    ] = Path("data/registry"),
+    bib: Annotated[
+        Path,
+        typer.Option("--bib", help="Path to CSL-JSON bibliography file."),
+    ] = Path("data/bib/references.json"),
+    reagents_dir: Annotated[
+        Path,
+        typer.Option("--reagents-dir", help="Directory containing reagent YAML specifications."),
+    ] = Path("data/reagents"),
+    results_dir: Annotated[
+        Path,
+        typer.Option("--results-dir", help="Output root directory for simulation artefacts."),
+    ] = Path("results"),
+    force: Annotated[
+        bool,
+        typer.Option("--force", help="Re-run PHREEQC even if cached results exist for run keys."),
+    ] = False,
+    workers: Annotated[
+        int | None,
+        typer.Option(
+            "--workers",
+            min=1,
+            help="Worker processes (defaults to capped floor(0.5 * logical CPUs)).",
+        ),
+    ] = None,
+    timeout: Annotated[
+        float,
+        typer.Option(
+            "--timeout",
+            min=0.0,
+            help="Per-scenario PHREEQC timeout in seconds (0 disables timeout).",
+        ),
+    ] = 120.0,
+    allow_failures: Annotated[
+        bool,
+        typer.Option(
+            "--allow-failures",
+            help="Record failed/timed-out sweep cases in sweep_manifest.json instead of aborting.",
+        ),
+    ] = False,
+    no_progress: Annotated[
+        bool,
+        typer.Option("--no-progress", help="Disable progress bar output."),
+    ] = False,
+) -> None:
+    """Expand and execute Stage 0 batch sweeps with caching and capped worker parallelism."""
+    try:
+        specs = [load_stage0_sweep(path) for path in sweeps]
+        registry, bibliography = load_and_validate(registry_dir, bib)
+        effective_timeout: float | None = None if timeout == 0.0 else timeout
+
+        sweep_results = []
+        for spec in specs:
+            reagent_lib = load_and_validate_reagents(
+                reagents_dir,
+                bibliography,
+                resolve_thermo_database(spec.database),
+                overlay_path=(
+                    resolve_thermo_database(spec.overlay) if spec.overlay is not None else None
+                ),
+            )
+            sweep_results.append(
+                run_stage0_sweep(
+                    spec,
+                    registry,
+                    reagent_lib,
+                    results_dir=results_dir,
+                    force=force,
+                    max_workers=workers,
+                    timeout_s=effective_timeout,
+                    allow_failures=allow_failures,
+                    show_progress=not no_progress,
+                )
+            )
+    except (
+        RegistryValidationError,
+        BatchSweepError,
+        PhreeqcExecutionError,
+        FileNotFoundError,
+        ValueError,
+    ) as exc:
+        typer.echo(f"Batch sweep failed:\n{exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    for res in sweep_results:
+        m = res.manifest
+        typer.echo(
+            f"{m.experiment} ({m.sweep_id}): total={m.total_scenarios}, "
+            f"executed={m.executed_count}, cached={m.cached_count}, failed={m.failed_count}, "
+            f"workers={m.effective_workers} | dir={res.sweep_dir}"
+        )

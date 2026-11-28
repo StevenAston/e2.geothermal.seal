@@ -1,0 +1,23 @@
+schema_version: "1"
+id: e04_cooling_step_grid
+name: "E0.4 Stage 0 silica cooling-step sweep grid"
+experiment: E0.4
+description: "SPEC §7.2 cooling-step sweep for host granitoid across 3 T_B values x 3 T_A values at 25 MPa (9 runs)."
+reagent_ids:
+  - host_granitoid
+temp_a_k_list:
+  - 363.15
+  - temp_a_cooled
+  - 393.15
+temp_b_k_list:
+  - temp_a_initial
+  - temp_b_initial
+  - 511.15
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+redox_modes:
+  - anoxic
+suppress_dolomite_options:
+  - true

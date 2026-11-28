@@ -1,0 +1,39 @@
+$fluid_block
+USE solution 1
+GAS_PHASE 1 CO2-H2O equilibration at T_A
+    -fixed_pressure
+    -pressure $pressure_atm
+    -temperature $temp_a_c
+    -volume $gas_volume_l
+    CO2(g) $p_co2_atm
+    H2O(g) $p_h2o_atm
+REACTION 1 Stoichiometric reagent conditioning at T_A
+$reaction_block
+    1.0 in 1 steps
+EQUILIBRIUM_PHASES 2 Secondary phases at T_A
+$secondary_phases_block
+SAVE solution 2
+END
+
+USE solution 2
+REACTION_TEMPERATURE 1
+    $temp_b_c
+REACTION_PRESSURE 1
+    $pressure_atm
+EQUILIBRIUM_PHASES 3 Precipitation on heating from T_A to T_B
+$secondary_phases_block
+SELECTED_OUTPUT 1
+    -reset false
+    -simulation true
+    -state true
+    -step true
+    -time true
+    -temp true
+    -pH true
+    -pe true
+    -ionic_strength true
+    -water true
+    -totals C(4) Na K Ca Mg Fe Fe(2) Fe(3) Al Si S Cr Cr(3) Cr(6) V V(4) V(5) Ni As As(3) As(5) Se Se(4) Se(6) O(0)
+    -equilibrium_phases $secondary_phase_names
+    -si Calcite Magnesite(Natur) Siderite Dolomite Quartz(alpha) Chalcedony Amorphous_silica CO2(g)
+END

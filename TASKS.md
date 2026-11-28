@@ -43,28 +43,28 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.6 — Kinetic rate library
 - **Depends:** T0.4, T0.5
-- **Status:** doing (Codex) — rate library implemented and checked locally at 25 °C and 200 °C; awaiting Windows and Ubuntu CI.
+- **Status:** done — rate-library tests passed at 25 °C and 200 °C on Windows and Ubuntu at `a169b8f`.
 - **Spec:** §6.3
 - **Do:** rate parameters with provenance for every reactive primary phase and for kinetic secondary precipitation of magnesite, quartz, chalcedony and calcite (with a nucleation term, §6.3); generator for PHREEQC RATES and KINETICS blocks; surface-area calculation from particle size.
 - **Done when:** generated rates match hand-calculated values at 25 °C and 200 °C within 1%, and the far-from-equilibrium and near-equilibrium limits behave correctly (tests).
 
 ### T0.7 — Batch experiment builders (E0.1–E0.5)
 - **Depends:** T0.3, T0.5, T0.6
-- **Status:** todo
+- **Status:** done — batch experiment builders (E0.1–E0.5), scenarios, parallel timeout runner with alive-progress, and run manifests implemented and tested.
 - **Spec:** §7.2, §5.5
 - **Do:** builders that turn a scenario YAML into PHREEQC input for each experiment; example scenarios in `scenarios/stage0/`.
 - **Done when:** one run of each experiment completes and writes tables plus `manifest.json` as §5.5 specifies.
 
 ### T0.8 — Stage 0 metrics
 - **Depends:** T0.7
-- **Status:** todo
+- **Status:** done — Stage 0 solid-volume, CO2 mineralisation, E0.3/E0.4 precipitated volume, pH, and trace-metal metrics implemented and tested.
 - **Spec:** §7.3
 - **Do:** net solid-volume change, CO₂ mineralised, pH, trace-metal concentrations, and E0.3 and E0.4 precipitated volumes.
 - **Done when:** tests against hand-calculated cases pass, including full forsterite → magnesite + silica conversion (volume ratio from molar volumes) and CO₂ uptake stoichiometry.
 
 ### T0.9 — Sweep runner
 - **Depends:** T0.7
-- **Status:** todo
+- **Status:** done — scenario expansion, capped parallel sweep runner, input-hash caching, and Stage 0 sweep grids implemented and tested.
 - **Spec:** §5.5
 - **Do:** scenario expansion, capped process pool, result caching by input hash.
 - **Done when:** a 20-run sweep uses at most half the logical CPUs by default; a rerun makes zero PHREEQC calls; results are identical with 1 worker and with N workers.

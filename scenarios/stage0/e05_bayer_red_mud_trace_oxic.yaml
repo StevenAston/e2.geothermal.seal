@@ -1,0 +1,13 @@
+schema_version: "1"
+id: e05_bayer_red_mud_trace_oxic
+name: "E0.5 trace-metal release example (Bayer red mud, oxic)"
+experiment: E0.5
+description: "Trace-metal mobilization and speciation readout from kinetic Bayer red mud carbonation with oxic air-saturated conditioning water at 150 C, 25 MPa."
+reagent_id: bayer_red_mud
+temperature_k: 423.15
+pressure_pa: pore_pressure_base
+solid_water_ratio: 1.0
+particle_diameter_m: 5.0e-5
+redox: oxic
+precipitation_model: kinetic
+suppress_dolomite: true

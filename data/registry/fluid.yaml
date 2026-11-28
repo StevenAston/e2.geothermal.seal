@@ -1,0 +1,24 @@
+parameters:
+  - id: fluid.nacl_molality
+    value: 0.1
+    unit: mol/kg
+    kind: assumption
+    notes: "SPEC §11 item 8: baseline 0.1 mol/kg NaCl brine concentration used until site formation-water assays are supplied."
+
+  - id: fluid.oxic_dissolved_o2_molality
+    value: 2.58e-4
+    unit: mol/kg
+    kind: assumption
+    notes: "SPEC §11 item 8: baseline air-saturated surface conditioning water dissolved O2 (~8.26 mg/L at 25 °C in 0.1 mol/kg NaCl) for oxic sensitivity runs."
+
+  - id: fluid.host_equilibration_solid_water_ratio
+    value: 1.0
+    unit: kg/kg
+    kind: assumption
+    notes: "SPEC §11 item 8: solid-to-water mass ratio used to pre-equilibrate the host-rock-buffered baseline formation brine."
+
+  - id: fluid.batch_gas_volume_per_kg_water
+    value: 0.020
+    unit: m^3/kg
+    kind: assumption
+    notes: "SPEC §11 item 8: fixed-pressure Stage 0 headspace volume per kg solvent water (20 L/kgw), keeping excess CO2 available at 90-250 °C and 15-35 MPa."
