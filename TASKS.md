@@ -8,7 +8,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.1 — Scaffold the repository
 - **Depends:** —
-- **Status:** todo
+- **Status:** done — repository scaffolded with pixi (win-64/linux-64), ruff, pytest, CLI stub, licences, ADR template, and GitHub Actions CI.
 - **Spec:** §5.1, §5.5, §5.6
 - **Do:** `pyproject.toml` with `[tool.pixi]` (Python ≥ 3.12; platforms `win-64`, `linux-64`; tasks `test`, `lint`, `format`), committed `pixi.lock`, `src/e2seal/` with only `__init__.py` and a minimal `cli.py` (each other module is created by the task that implements it), ruff and pytest configuration, `.gitignore` (including `results/`), GitHub Actions CI on Windows and Ubuntu using `prefix-dev/setup-pixi` (test + lint), `LICENSE` (MIT), `LICENSE-docs` (CC-BY-4.0), a stub `README.md`, `docs/adr/0000-template.md`.
 - **Done when:** `pytest` and `ruff check` pass locally on Windows and in CI on both operating systems, and the Commands section of `AGENTS.md` matches reality.

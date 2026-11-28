@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pixi
+        uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          pixi-version: v0.82.0
+          cache: true
+
+      - name: Lint
+        run: pixi run lint
+
+      - name: Check formatting
+        run: pixi run ruff format --check .
+
+      - name: Run tests
+        run: pixi run test
+
+      - name: Smoke-test CLI
+        run: pixi run e2seal --help

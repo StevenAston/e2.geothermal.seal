@@ -7,8 +7,6 @@ Python 3.12 simulation study of a CO₂-cured mineral seal between stacked EGS r
 
 ## Commands
 
-To be confirmed when T0.1 closes; update this section in that task.
-
 - Install: `pixi install`
 - Test: `pixi run test`
 - Lint and format: `pixi run lint` and `pixi run format`

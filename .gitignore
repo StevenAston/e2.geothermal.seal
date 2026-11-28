@@ -1,0 +1,22 @@
+# Pixi & Python environments
+.pixi/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Test, lint & coverage caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Simulation results (never commit; SPEC §5.5, AGENTS.md Rule 8)
+results/
+
+# IDE & OS
+.DS_Store
+Thumbs.db
