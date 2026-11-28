@@ -71,7 +71,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10 — Stage 0 runs and report — CHECKPOINT 2
 - **Depends:** T0.8, T0.9
-- **Status:** todo
+- **Status:** review — Stage 0 sweeps (E0.1–E0.5; 905/912 completed, 7 high-T anoxic timeouts logged), Gate 0 evaluation, PNG/SVG figures, manifest traceability, and reports/stage0.md complete.
 - **Spec:** §7.2–§7.5
 - **Do:** run the full E0.1–E0.5 grids; write `reports/stage0.md` with figures, the Gate 0 evaluation and the provenance table.
 - **Done when:** every figure traces to a run manifest, and the Gate 0 section states pass or fail against §7.4 with the supporting numbers.

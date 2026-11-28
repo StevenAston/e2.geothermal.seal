@@ -781,6 +781,8 @@ def _write_batch_outputs(
     prepared: PreparedBatchRun,
     result: EngineResult,
     run_dir: Path,
+    *,
+    git_state: tuple[str, bool] | None = None,
 ) -> BatchRunResult:
     table = result.table
     if "state" in table.columns:
@@ -820,7 +822,7 @@ def _write_batch_outputs(
         trace_df.to_csv(trace_csv, index=False)
         output_files.extend(["trace_metals.parquet", "trace_metals.csv"])
 
-    git_commit, git_dirty = _git_state()
+    git_commit, git_dirty = git_state if git_state is not None else _git_state()
     manifest = RunManifest(
         run_key=prepared.run_key,
         scenario=prepared.scenario.model_dump(mode="json"),

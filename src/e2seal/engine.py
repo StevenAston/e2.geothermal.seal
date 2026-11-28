@@ -16,7 +16,7 @@ import os
 import pickle
 import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import metadata
@@ -47,6 +47,10 @@ _TT_ERROR = 1
 _TT_LONG = 2
 _TT_DOUBLE = 3
 _TT_STRING = 4
+
+# Stagger imports of the native PHREEQC extension on Windows. Launching every
+# interpreter at once can stall startup even when the solver pool has CPU headroom.
+_WINDOWS_WORKER_STARTUP_LIMIT = 4
 
 
 class PhreeqcExecutionError(RuntimeError):
@@ -473,11 +477,14 @@ def run_phreeqc_parallel(
     timeout_s: float | None = 120.0,
     title: str = "PHREEQC runs",
     show_progress: bool = True,
+    on_success: Callable[[int, EngineResult], None] | None = None,
 ) -> list[EngineResult | PhreeqcExecutionError]:
     """Execute PHREEQC jobs in parallel (capped per AGENTS.md Rule 6) with per-case timeouts.
 
     Uses dedicated spawned processes managed via pipes rather than ``ProcessPoolExecutor``
     so stalled C-level ``IPhreeqc.RunString`` calls are terminated immediately upon timeout.
+    ``on_success`` receives the input index and result in the coordinator before reuse
+    of the worker slot.
     """
     if timeout_s is not None and (not math.isfinite(timeout_s) or timeout_s <= 0.0):
         raise ValueError(f"timeout_s must be finite and > 0 s, got {timeout_s}")
@@ -495,6 +502,8 @@ def run_phreeqc_parallel(
                 single: EngineResult | PhreeqcExecutionError = run_phreeqc_worker(jobs[0])
             except PhreeqcExecutionError as exc:
                 single = exc
+            if on_success is not None and isinstance(single, EngineResult):
+                on_success(0, single)
             advance("1/1")
             return [single]
 
@@ -503,6 +512,7 @@ def run_phreeqc_parallel(
     slots: dict[Connection, _WorkerSlot] = {}
     next_idx = 0
     boot_timeout_s = max(30.0, float(timeout_s or 30.0))
+    startup_limit = _WINDOWS_WORKER_STARTUP_LIMIT if os.name == "nt" else workers
 
     with tempfile.TemporaryDirectory(prefix="e2seal_par_") as ipc_dir_str:
         ipc_dir = Path(ipc_dir_str)
@@ -537,12 +547,14 @@ def run_phreeqc_parallel(
 
         try:
             with progress_bar(n_jobs, title=title, disable=not show_progress) as advance:
-                for _ in range(workers):
-                    _spawn_and_dispatch(next_idx)
-                    next_idx += 1
-
                 completed = 0
-                while slots:
+                while slots or next_idx < n_jobs:
+                    starting = sum(slot.started_at is None for slot in slots.values())
+                    while next_idx < n_jobs and len(slots) < workers and starting < startup_limit:
+                        _spawn_and_dispatch(next_idx)
+                        next_idx += 1
+                        starting += 1
+
                     now = time.monotonic()
                     if timeout_s is not None:
                         rem_times = [
@@ -574,16 +586,12 @@ def run_phreeqc_parallel(
                             completed += 1
                             advance(f"{completed}/{n_jobs}")
                             _close_slot_gracefully(slot)
-                            if next_idx < n_jobs:
-                                _spawn_and_dispatch(next_idx)
-                                next_idx += 1
                             continue
 
                         if msg_kind == "started":
                             slot.started_at = time.monotonic()
                             continue
 
-                        slots.pop(conn)
                         res_file = res_paths[slot.job_idx]
                         if res_file.is_file():
                             res: EngineResult | PhreeqcExecutionError = pickle.loads(
@@ -594,6 +602,9 @@ def run_phreeqc_parallel(
                                 f"PHREEQC worker finished job {slot.job_idx} without output file"
                             )
                         results[slot.job_idx] = res
+                        if on_success is not None and isinstance(res, EngineResult):
+                            on_success(slot.job_idx, res)
+                        slots.pop(conn)
                         completed += 1
                         advance(f"{completed}/{n_jobs}")
 
@@ -606,15 +617,11 @@ def run_phreeqc_parallel(
                                     (next_idx, job_paths[next_idx], str(res_paths[next_idx]))
                                 )
                                 slots[conn] = slot
+                                next_idx += 1
                             except (BrokenPipeError, EOFError, OSError):
                                 _terminate_slot(slot)
-                                _spawn_and_dispatch(next_idx)
-                            next_idx += 1
                         else:
                             _close_slot_gracefully(slot)
-                            if next_idx < n_jobs:
-                                _spawn_and_dispatch(next_idx)
-                                next_idx += 1
 
                     now = time.monotonic()
                     for conn, slot in list(slots.items()):
@@ -647,9 +654,6 @@ def run_phreeqc_parallel(
                                 )
                             completed += 1
                             advance(f"{completed}/{n_jobs}")
-                            if next_idx < n_jobs:
-                                _spawn_and_dispatch(next_idx)
-                                next_idx += 1
         finally:
             for slot in list(slots.values()):
                 _terminate_slot(slot)

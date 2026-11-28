@@ -11,6 +11,7 @@ import pytest
 
 from e2seal.engine import (
     ENGINE_SCHEMA_VERSION,
+    EngineResult,
     PhreeqcExecutionError,
     PhreeqcJob,
     create_phreeqcrm_module,
@@ -18,6 +19,7 @@ from e2seal.engine import (
     pressure_pa_to_phreeqc_atm,
     resolve_thermo_database,
     run_phreeqc,
+    run_phreeqc_parallel,
     run_phreeqc_worker,
     temp_k_to_phreeqc_c,
 )
@@ -240,3 +242,44 @@ def test_phreeqcrm_and_coolprop_smoke() -> None:
     mu = CP.PropsSI("V", "T", 473.15, "P", 25.0e6, "IF97::Water")
     assert 870.0 < rho < 890.0
     assert 1.2e-4 < mu < 1.5e-4
+
+
+def test_run_phreeqc_parallel_on_success_callback() -> None:
+    db_path = resolve_thermo_database("phreeqc.dat")
+    good_job = PhreeqcJob(
+        input_text=(
+            "SOLUTION 1\n temp 25.0\n pH 7.0 charge\n"
+            "SELECTED_OUTPUT 1\n -reset false\n -pH true\nEND\n"
+        ),
+        database=db_path,
+    )
+    bad_job = PhreeqcJob(
+        input_text="SOLUTION 1\n pH 7\nEQUILIBRIUM_PHASES 1\n NonExistentPhaseXYZ 0 1\nEND\n",
+        database=db_path,
+    )
+
+    seen_single: list[int] = []
+    res_single = run_phreeqc_parallel(
+        [good_job],
+        max_workers=1,
+        timeout_s=None,
+        show_progress=False,
+        on_success=lambda idx, res: (
+            seen_single.append(idx) if isinstance(res, EngineResult) else None
+        ),
+    )
+    assert len(res_single) == 1 and isinstance(res_single[0], EngineResult)
+    assert seen_single == [0]
+
+    seen_multi: dict[int, float] = {}
+    res_multi = run_phreeqc_parallel(
+        [good_job, bad_job, good_job],
+        max_workers=2,
+        timeout_s=30.0,
+        show_progress=False,
+        on_success=lambda idx, res: seen_multi.__setitem__(idx, float(res.table["pH"].iloc[-1])),
+    )
+    assert isinstance(res_multi[0], EngineResult)
+    assert isinstance(res_multi[1], PhreeqcExecutionError)
+    assert isinstance(res_multi[2], EngineResult)
+    assert sorted(seen_multi) == [0, 2]
