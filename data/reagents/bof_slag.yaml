@@ -1,0 +1,218 @@
+id: bof_slag
+name: "Basic oxygen furnace (BOF) steel slag"
+role: waste
+density:
+  value: 3400.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: yildirim2011
+    locator: "Table/Section on BOF slag physical properties (specific gravity ~3.3-3.5)"
+  notes: "High particle density reflecting iron oxide (wustite) and Ca-silicate content."
+notes: "Representative BOF steelmaking slag assemblage based on QXRD studies (Chaurand et al. 2007; Yildirim & Prezzi 2011) and North American survey trace compositions (Proctor et al. 2000)."
+phases:
+  - name: larnite
+    db_phase: "Larnite(beta)"
+    mass_fraction:
+      value: 0.28
+      unit: "1"
+      kind: sourced
+      source:
+        key: chaurand2007
+        locator: "Major beta-Ca2SiO4 (larnite) silicate phase (~10-30 wt% typical in BOF slag)"
+    molar_mass:
+      value: 0.172237
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca2SiO4"
+    molar_volume:
+      value: 5.160e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, larnite standard molar volume (51.60 cm^3/mol)"
+  - name: wollastonite
+    db_phase: "Wollastonite"
+    mass_fraction:
+      value: 0.08
+      unit: "1"
+      kind: sourced
+      source:
+        key: yildirim2011
+        locator: "Mineralogy review: minor CaSiO3/wollastonite (~5-10 wt%) in lower-basicity slag domains"
+    molar_mass:
+      value: 0.116160
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry CaSiO3"
+    molar_volume:
+      value: 3.993e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, wollastonite standard molar volume (39.93 cm^3/mol)"
+  - name: srebrodolskite
+    db_phase: "C3FH6"
+    mass_fraction:
+      value: 0.12
+      unit: "1"
+      kind: sourced
+      source:
+        key: chaurand2007
+        locator: "Calcium-ferrite/brownmillerite-srebrodolskite matrix (~5-15 wt% in BOF slag)"
+    molar_mass:
+      value: 0.436008
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca3Fe2(OH)12"
+    molar_volume:
+      value: 1.545e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 Fe-hydrogarnet C3FH6 molar volume (154.5 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Srebrodolskite (Ca2Fe2O5) / brownmillerite (Ca2(Al,Fe)2O5)"
+    surrogate_rationale: "Thermoddem V1.10 lacks anhydrous srebrodolskite/brownmillerite; Fe-hydrogarnet C3FH6 (Ca3Fe2(OH)12) supplies matching Ca+Fe(III) carbonation capacity (6.88 mol Ca/kg and 4.59 mol Fe/kg vs 7.36 mol Ca/kg and 7.36 mol Fe/kg in pure Ca2Fe2O5) without introducing unmeasured Mg or Si. Treated as a reactive bound in Stage 0."
+  - name: free_lime
+    db_phase: "Lime"
+    mass_fraction:
+      value: 0.06
+      unit: "1"
+      kind: sourced
+      source:
+        key: yildirim2011
+        locator: "Free CaO range (1-10 wt%) in unweathered BOF steel slag"
+    molar_mass:
+      value: 0.056077
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry CaO"
+    molar_volume:
+      value: 1.676e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, lime standard molar volume (16.76 cm^3/mol)"
+  - name: periclase
+    db_phase: "Periclase"
+    mass_fraction:
+      value: 0.06
+      unit: "1"
+      kind: sourced
+      source:
+        key: yildirim2011
+        locator: "BOF slag periclase (MgO) and RO solid-solution MgO component (~5-8 wt%)"
+    molar_mass:
+      value: 0.040304
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry MgO"
+    molar_volume:
+      value: 1.125e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, periclase standard molar volume (11.25 cm^3/mol)"
+  - name: wustite
+    db_phase: "Wustite"
+    mass_fraction:
+      value: 0.25
+      unit: "1"
+      kind: sourced
+      source:
+        key: chaurand2007
+        locator: "Wustite/RO solid-solution abundance (10-35 wt%) in BOF slag"
+    molar_mass:
+      value: 0.068884
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe0.947O"
+    molar_volume:
+      value: 1.204e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, wustite standard molar volume (12.04 cm^3/mol)"
+  - name: slag_glass
+    db_phase: "Akermanite"
+    mass_fraction:
+      value: 0.15
+      unit: "1"
+      kind: assumption
+      notes: "15 wt% residual vitreous Ca-Mg-Si slag phase representing quenched interstitial melt alongside melilite."
+    molar_mass:
+      value: 0.272624
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca2MgSi2O7"
+    molar_volume:
+      value: 9.281e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, akermanite standard molar volume (92.81 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Interstitial Ca-Mg silicate slag glass"
+    surrogate_rationale: "Thermoddem lacks a steel-slag glass phase. Akermanite (Ca2MgSi2O7) matches the quenched melilite-glass stoichiometry present in rapidly cooled BOF slags."
+trace_elements:
+  - element: Cr
+    host_phase: wustite
+    content:
+      value: 9.92e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: proctor2000
+        locator: "BOF slag arithmetic mean Cr = 992 mg/kg (hosted primarily in RO/spinel oxides per Chaurand et al. 2007)"
+  - element: V
+    host_phase: srebrodolskite
+    content:
+      value: 5.00e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: proctor2000
+        locator: "BOF slag arithmetic mean V (~420-600 mg/kg; Chaurand et al. 2007 places V in brownmillerite/dicalcium silicate)"
+  - element: Ni
+    host_phase: wustite
+    content:
+      value: 3.0e-5
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Representative BOF slag Ni concentration (~30 mg/kg, within Proctor et al. 2000 <100 mg/kg BOF range)."
+  - element: As
+    host_phase: slag_glass
+    content:
+      value: 5.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Representative BOF slag As concentration (~5 mg/kg, within Proctor et al. 2000 low-ppm slag range)."
+  - element: Se
+    host_phase: slag_glass
+    content:
+      value: 2.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Representative BOF slag Se concentration (~2 mg/kg, within Proctor et al. 2000 low-ppm slag range)."

@@ -1,0 +1,70 @@
+id: lime
+name: "Hydrated lime additive (portlandite)"
+role: additive
+density:
+  value: 2240.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: robie1995
+    locator: "Table 1, portlandite crystal density (~2241 kg/m^3 from Vm = 33.056 cm^3/mol)"
+  notes: "Pure Ca(OH)2 crystal density."
+notes: "Reagent-grade / high-calcium hydrated lime additive represented as pure portlandite (SPEC §6.4)."
+phases:
+  - name: portlandite
+    db_phase: "Portlandite"
+    mass_fraction:
+      value: 1.000
+      unit: "1"
+      kind: assumption
+      notes: "SPEC §6.4 defines hydrated lime additive as pure Ca(OH)2 (portlandite) benchmark."
+    molar_mass:
+      value: 0.074092
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca(OH)2"
+    molar_volume:
+      value: 3.306e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, portlandite standard molar volume (33.056 cm^3/mol)"
+trace_elements:
+  - element: Cr
+    host_phase: portlandite
+    content:
+      value: 1.0e-5
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Baseline low-impurity commercial limestone hydrated lime assumption (10 mg/kg Cr pending supplier assay)."
+  - element: V
+    host_phase: portlandite
+    content:
+      value: 1.5e-5
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Baseline limestone-derived hydrated lime assumption (15 mg/kg V pending supplier assay)."
+  - element: Ni
+    host_phase: portlandite
+    content:
+      value: 5.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Baseline limestone-derived hydrated lime assumption (5 mg/kg Ni pending supplier assay)."
+  - element: As
+    host_phase: portlandite
+    content:
+      value: 1.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Baseline limestone-derived hydrated lime assumption (1 mg/kg As pending supplier assay)."
+  - element: Se
+    host_phase: portlandite
+    content:
+      value: 2.0e-7
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Baseline limestone-derived hydrated lime assumption (0.2 mg/kg Se pending supplier assay)."

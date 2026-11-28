@@ -1,0 +1,255 @@
+id: basalt
+name: "MORB-like basalt and basaltic glass (control)"
+role: control
+density:
+  value: 2950.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: gudbrandsson2011
+    locator: "Materials description: crystalline basalt bulk density (~2950 kg/m^3)"
+  notes: "Representative dense tholeiitic basalt grain density."
+notes: "CarbFix/MORB-type basaltic control combining crystalline plagioclase, clinopyroxene, olivine, Fe-Ti oxide, and reactive basaltic glass."
+phases:
+  - name: plagioclase_anorthite
+    db_phase: "Anorthite"
+    mass_fraction:
+      value: 0.20
+      unit: "1"
+      kind: derived
+      source:
+        key: gudbrandsson2011
+        locator: "Modal assemblage (~41-44% plagioclase, Ca end-member for An60)"
+      notes: "CaAl2Si2O8 end-member of calcic plagioclase (~An60)."
+    molar_mass:
+      value: 0.278203
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca(Al2Si2)O8"
+    molar_volume:
+      value: 1.0079e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, anorthite standard molar volume (100.79 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Calcic plagioclase Ca-end-member (An60 labradorite)"
+    surrogate_rationale: "Thermoddem models intermediate plagioclase as pure Anorthite + Albite(low) end-members balanced to An60."
+  - name: plagioclase_albite
+    db_phase: "Albite(low)"
+    mass_fraction:
+      value: 0.13
+      unit: "1"
+      kind: derived
+      source:
+        key: gudbrandsson2011
+        locator: "Modal assemblage (~41-44% plagioclase, Na end-member for An60)"
+      notes: "NaAlSi3O8 end-member of calcic plagioclase (~An60)."
+    molar_mass:
+      value: 0.262218
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry NaAlSi3O8"
+    molar_volume:
+      value: 1.0007e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, low albite standard molar volume (100.07 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Calcic plagioclase Na-end-member (An60 labradorite)"
+    surrogate_rationale: "Pairs with Anorthite in a 40:60 Na:Ca molar ratio to reproduce labradorite bulk Ca/Na stoichiometry."
+  - name: clinopyroxene_diopside
+    db_phase: "Diopside"
+    mass_fraction:
+      value: 0.20
+      unit: "1"
+      kind: derived
+      source:
+        key: gudbrandsson2011
+        locator: "Modal assemblage (~39% augite, Ca-Mg pyroxene component)"
+      notes: "CaMg(SiO3)2 component of tholeiitic augite."
+    molar_mass:
+      value: 0.216547
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry CaMg(SiO3)2"
+    molar_volume:
+      value: 6.609e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, diopside standard molar volume (66.09 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Augite clinopyroxene (Mg-rich component)"
+    surrogate_rationale: "Represented by stoichiometric Diopside + Hedenbergite because Thermoddem carries separate CaMg and CaFe pyroxene end-members."
+  - name: clinopyroxene_hedenbergite
+    db_phase: "Hedenbergite"
+    mass_fraction:
+      value: 0.08
+      unit: "1"
+      kind: derived
+      source:
+        key: gudbrandsson2011
+        locator: "Modal assemblage (~39% augite, Ca-Fe pyroxene component)"
+      notes: "CaFe(SiO3)2 component supplying Fe(II) for siderite/redox buffering."
+    molar_mass:
+      value: 0.248087
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry CaFe(SiO3)2"
+    molar_volume:
+      value: 6.788e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, hedenbergite standard molar volume (67.88 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Augite clinopyroxene (Fe-rich component)"
+    surrogate_rationale: "Captures ferrous iron in basaltic pyroxene alongside Diopside."
+  - name: olivine_forsterite
+    db_phase: "Forsterite"
+    mass_fraction:
+      value: 0.11
+      unit: "1"
+      kind: derived
+      source:
+        key: gudbrandsson2011
+        locator: "Modal assemblage (~17% Fo85-90 olivine, Mg end-member)"
+    molar_mass:
+      value: 0.140691
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Mg2SiO4"
+    molar_volume:
+      value: 4.365e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, forsterite standard molar volume (43.65 cm^3/mol)"
+  - name: olivine_fayalite
+    db_phase: "Fayalite"
+    mass_fraction:
+      value: 0.03
+      unit: "1"
+      kind: derived
+      source:
+        key: gudbrandsson2011
+        locator: "Modal assemblage (~17% Fo85-90 olivine, Fe end-member)"
+    molar_mass:
+      value: 0.203771
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe2SiO4"
+    molar_volume:
+      value: 4.628e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, fayalite standard molar volume (46.28 cm^3/mol)"
+  - name: basaltic_glass
+    db_phase: "Diopside"
+    mass_fraction:
+      value: 0.20
+      unit: "1"
+      kind: assumption
+      notes: "20 wt% interstitial basaltic glass typical of CarbFix tholeiitic flood/pillow basalt; crystalline balance adjusted accordingly."
+    molar_mass:
+      value: 0.216547
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: gislason2003
+        locator: "Stapafell basaltic glass Ca-Mg-Si divalent-cation proxy"
+      notes: "Diopside stoichiometry provides ~9.24 mol divalent Ca+Mg per kg for carbonation bounding."
+    molar_volume:
+      value: 6.609e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, diopside molar volume proxy (66.09 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Interstitial MORB/Stapafell basaltic glass (SiTi0.024Al0.358Fe0.188Mg0.281Ca0.264Na0.079K0.008O3.370)"
+    surrogate_rationale: "Thermoddem V1.10 has no basaltic glass phase. Diopside provides balanced divalent Ca+Mg carbonation capacity (4.62 mol Ca + 4.62 mol Mg per kg vs ~5.5 mol divalent Ca+Mg+Fe in Stapafell glass) and pairs with the Gislason & Oelkers (2003) basaltic glass dissolution rate law in T0.6."
+  - name: magnetite
+    db_phase: "Magnetite"
+    mass_fraction:
+      value: 0.05
+      unit: "1"
+      kind: assumption
+      notes: "5 wt% accessory Fe-oxide representative of tholeiitic basalts."
+    molar_mass:
+      value: 0.231531
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe3O4"
+    molar_volume:
+      value: 4.452e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, magnetite standard molar volume (44.52 cm^3/mol)"
+trace_elements:
+  - element: Cr
+    host_phase: magnetite
+    content:
+      value: 2.80e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_bhvo2
+        locator: "Certified Cr = 280 mg/kg in BHVO-2 Hawaiian basalt"
+  - element: V
+    host_phase: magnetite
+    content:
+      value: 3.17e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_bhvo2
+        locator: "Certified V = 317 mg/kg in BHVO-2 Hawaiian basalt"
+  - element: Ni
+    host_phase: olivine_forsterite
+    content:
+      value: 1.19e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_bhvo2
+        locator: "Certified Ni = 119 mg/kg in BHVO-2 Hawaiian basalt"
+  - element: As
+    host_phase: basaltic_glass
+    content:
+      value: 1.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Midpoint of uncertified GeoReM information range (~0.8-1.2 mg/kg) for BHVO-2 basalt."
+  - element: Se
+    host_phase: basaltic_glass
+    content:
+      value: 8.0e-8
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Information-level Se abundance (~0.05-0.1 mg/kg) for tholeiitic basalt."

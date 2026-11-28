@@ -1,0 +1,207 @@
+id: host_granitoid
+name: "Utah FORGE / Cape-like granitoid host rock"
+role: host_rock
+density:
+  value: 2670.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: jones2019_forge
+    locator: "Mineral Mountains batholith granitoid bulk grain density (~2650-2700 kg/m^3)"
+  notes: "Quartz monzonite / granodiorite basement grain density."
+notes: "Host reservoir granitoid matching SPEC §4 (quartz, K-feldspar, An30 plagioclase, biotite) and Utah FORGE core petrography (Jones et al. 2019)."
+phases:
+  - name: quartz
+    db_phase: "Quartz(alpha)"
+    mass_fraction:
+      value: 0.300
+      unit: "1"
+      kind: sourced
+      source:
+        key: jones2019_forge
+        locator: "Mineral Mountains granitoid modal quartz (~25-32 wt%; felsic phases 90-97 wt%)"
+    molar_mass:
+      value: 0.060083
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry SiO2"
+    molar_volume:
+      value: 2.267e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: parkhurst2013
+        locator: "phreeqc.dat Quartz -Vm (22.67 cm^3/mol)"
+  - name: k_feldspar
+    db_phase: "Microcline"
+    mass_fraction:
+      value: 0.260
+      unit: "1"
+      kind: sourced
+      source:
+        key: jones2019_forge
+        locator: "Mineral Mountains granitoid alkali feldspar abundance (~22-30 wt%)"
+    molar_mass:
+      value: 0.278327
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry K(AlSi3)O8"
+    molar_volume:
+      value: 1.0872e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, microcline standard molar volume (108.72 cm^3/mol)"
+  - name: plagioclase_albite
+    db_phase: "Albite(low)"
+    mass_fraction:
+      value: 0.247
+      unit: "1"
+      kind: derived
+      source:
+        key: jones2019_forge
+        locator: "Modal plagioclase (~36 wt% total) partitioned at SPEC §4 An30 oligoclase-andesine ratio"
+      notes: "24.7 wt% Albite + 11.3 wt% Anorthite yields an exact 70:30 Na:Ca molar ratio (An30.0)."
+    molar_mass:
+      value: 0.262218
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry NaAlSi3O8"
+    molar_volume:
+      value: 1.0007e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, low albite standard molar volume (100.07 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Plagioclase (An30) Na end-member (SPEC §4)"
+    surrogate_rationale: "Thermoddem represents plagioclase solid solutions via Albite(low) + Anorthite end-members; proportions 0.247 : 0.113 give exact 70:30 Na:Ca (An30.0)."
+  - name: plagioclase_anorthite
+    db_phase: "Anorthite"
+    mass_fraction:
+      value: 0.113
+      unit: "1"
+      kind: derived
+      source:
+        key: jones2019_forge
+        locator: "Modal plagioclase (~36 wt% total) partitioned at SPEC §4 An30 oligoclase-andesine ratio"
+    molar_mass:
+      value: 0.278203
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca(Al2Si2)O8"
+    molar_volume:
+      value: 1.0079e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, anorthite standard molar volume (100.79 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Plagioclase (An30) Ca end-member (SPEC §4)"
+    surrogate_rationale: "Pairs with Albite(low) at a 30:70 Ca:Na molar ratio to preserve An30 bulk Ca, Al, and Si stoichiometry."
+  - name: biotite_phlogopite
+    db_phase: "Phlogopite"
+    mass_fraction:
+      value: 0.040
+      unit: "1"
+      kind: derived
+      source:
+        key: jones2019_forge
+        locator: "Mafic biotite abundance (~3-10% mafic/accessory; 8 wt% split 50:50 Mg:Fe mica)"
+    molar_mass:
+      value: 0.417254
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry KMg3(AlSi3)O10(OH)2"
+    molar_volume:
+      value: 1.4966e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, phlogopite standard molar volume (149.66 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Granitoid biotite (Mg end-member)"
+    surrogate_rationale: "Thermoddem models intermediate biotite as Phlogopite + Annite end-members."
+  - name: biotite_annite
+    db_phase: "Annite"
+    mass_fraction:
+      value: 0.040
+      unit: "1"
+      kind: derived
+      source:
+        key: jones2019_forge
+        locator: "Mafic biotite abundance (8 wt% split 50:50 Mg:Fe end-members)"
+      notes: "Provides Fe(II) for rock-buffered anoxic redox baseline in Stage 0/1 (SPEC §6.4)."
+    molar_mass:
+      value: 0.511874
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry KFe3(AlSi3)O10(OH)2"
+    molar_volume:
+      value: 1.5432e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1 / Thermoddem annite molar volume (154.32 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Granitoid biotite (Fe(II) end-member)"
+    surrogate_rationale: "Supplies ferrous iron alongside Phlogopite to set anoxic Fe(II)/Fe(III) equilibrium in host-rock baseline runs."
+trace_elements:
+  - element: Cr
+    host_phase: biotite_annite
+    content:
+      value: 2.0e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_gsp2
+        locator: "Recommended Cr = 20 ± 6 mg/kg in USGS GSP-2 granodiorite"
+  - element: V
+    host_phase: biotite_annite
+    content:
+      value: 5.2e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_gsp2
+        locator: "Recommended V = 52 ± 4 mg/kg in USGS GSP-2 granodiorite"
+  - element: Ni
+    host_phase: biotite_phlogopite
+    content:
+      value: 1.7e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_gsp2
+        locator: "Recommended Ni = 17 ± 2 mg/kg in USGS GSP-2 granodiorite"
+  - element: As
+    host_phase: biotite_annite
+    content:
+      value: 1.5e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Upper-crustal granitoid As baseline (~1.5 mg/kg; uncertified in USGS GSP-2 certificate)."
+  - element: Se
+    host_phase: biotite_annite
+    content:
+      value: 1.0e-7
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Upper-crustal granitoid Se baseline (~0.1 mg/kg; uncertified in USGS GSP-2 certificate)."

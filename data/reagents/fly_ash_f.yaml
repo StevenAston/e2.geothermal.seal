@@ -1,0 +1,181 @@
+id: fly_ash_f
+name: "Coal fly ash, ASTM Class F (low-Ca bituminous)"
+role: waste
+density:
+  value: 2300.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: chancey2010
+    locator: "Class F fly ash particle specific gravity (~2.2-2.4) and QXRD characterization"
+  notes: "Lower bulk particle density than Class C due to high-silica cenospheres and lower Ca/Fe content."
+notes: "Representative Class F low-calcium coal fly ash (Chancey et al. 2010) with NIST SRM 1633b certified trace elements."
+phases:
+  - name: aluminosilicate_glass_sio2
+    db_phase: "Amorphous_silica"
+    mass_fraction:
+      value: 0.42
+      unit: "1"
+      kind: derived
+      source:
+        key: chancey2010
+        locator: "Class F amorphous glass (~50-85 wt% total; siliceous network component)"
+      notes: "0.42 Amorphous_silica + 0.23 Sillimanite represents 65 wt% low-Ca aluminosilicate glass."
+    molar_mass:
+      value: 0.060083
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry SiO2"
+    molar_volume:
+      value: 2.727e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Silica glass/vitreous SiO2 molar volume (27.27 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Aluminosilicate fly-ash glass (siliceous SiO2 network component)"
+    surrogate_rationale: "Thermoddem V1.10 has no coal fly-ash glass phase. Splitting the 65 wt% Class F aluminosilicate glass into Amorphous_silica (42 wt%) and Sillimanite (23 wt%) reproduces typical Class F glass bulk SiO2/Al2O3 (~77/23 by oxide mass in glass) while remaining thermodynamically soluble at hydrothermal T."
+  - name: aluminosilicate_glass_alsi
+    db_phase: "Sillimanite"
+    mass_fraction:
+      value: 0.23
+      unit: "1"
+      kind: derived
+      source:
+        key: chancey2010
+        locator: "Class F amorphous glass (aluminosilicate network component alongside silica glass)"
+    molar_mass:
+      value: 0.162043
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Al2SiO5"
+    molar_volume:
+      value: 4.990e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, sillimanite standard molar volume (49.90 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Aluminosilicate fly-ash glass (aluminous Al2SiO5 network component)"
+    surrogate_rationale: "Supplies Al+3 and dissolved silica from the reactive Class F glass matrix without introducing excess alkaline-earth cations."
+  - name: mullite
+    db_phase: "Mullite"
+    mass_fraction:
+      value: 0.22
+      unit: "1"
+      kind: sourced
+      source:
+        key: chancey2010
+        locator: "Class F crystalline mullite abundance (~15-35 wt% by QXRD)"
+    molar_mass:
+      value: 0.426046
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Al6Si2O13"
+    molar_volume:
+      value: 1.3455e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, mullite standard molar volume (134.55 cm^3/mol)"
+  - name: quartz
+    db_phase: "Quartz(alpha)"
+    mass_fraction:
+      value: 0.08
+      unit: "1"
+      kind: sourced
+      source:
+        key: chancey2010
+        locator: "Class F crystalline quartz abundance (~3-10 wt% by QXRD)"
+    molar_mass:
+      value: 0.060083
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry SiO2"
+    molar_volume:
+      value: 2.267e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: parkhurst2013
+        locator: "phreeqc.dat Quartz -Vm (22.67 cm^3/mol)"
+  - name: hematite
+    db_phase: "Hematite"
+    mass_fraction:
+      value: 0.05
+      unit: "1"
+      kind: sourced
+      source:
+        key: chancey2010
+        locator: "Class F crystalline iron oxide (hematite/spinel ~3-8 wt%)"
+    molar_mass:
+      value: 0.159687
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe2O3"
+    molar_volume:
+      value: 3.027e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, hematite standard molar volume (30.27 cm^3/mol)"
+trace_elements:
+  - element: Cr
+    host_phase: hematite
+    content:
+      value: 1.982e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm1633b
+        locator: "Certified Cr = 198.2 ± 4.7 mg/kg in NIST SRM 1633b Class F coal fly ash"
+  - element: V
+    host_phase: aluminosilicate_glass_alsi
+    content:
+      value: 2.957e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm1633b
+        locator: "Certified V = 295.7 ± 3.6 mg/kg in NIST SRM 1633b Class F coal fly ash"
+  - element: Ni
+    host_phase: hematite
+    content:
+      value: 1.206e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm1633b
+        locator: "Certified Ni = 120.6 ± 1.8 mg/kg in NIST SRM 1633b Class F coal fly ash"
+  - element: As
+    host_phase: aluminosilicate_glass_sio2
+    content:
+      value: 1.362e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm1633b
+        locator: "Certified As = 136.2 ± 2.6 mg/kg in NIST SRM 1633b Class F coal fly ash"
+  - element: Se
+    host_phase: aluminosilicate_glass_sio2
+    content:
+      value: 1.026e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm1633b
+        locator: "Certified Se = 10.26 ± 0.17 mg/kg in NIST SRM 1633b Class F coal fly ash"
