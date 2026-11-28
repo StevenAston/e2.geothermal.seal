@@ -199,5 +199,237 @@
     "volume": "212",
     "page": "324-371",
     "DOI": "10.1016/j.gca.2017.06.023"
+  },
+  {
+    "id": "robie1995",
+    "type": "report",
+    "title": "Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 Pascals) pressure and at higher temperatures",
+    "author": [
+      { "family": "Robie", "given": "Richard A." },
+      { "family": "Hemingway", "given": "Bruce S." }
+    ],
+    "issued": { "date-parts": [[1995]] },
+    "publisher": "U.S. Geological Survey",
+    "collection-title": "U.S. Geological Survey Bulletin",
+    "number": "2131"
+  },
+  {
+    "id": "gudbrandsson2011",
+    "type": "article-journal",
+    "title": "An experimental study of crystalline basalt dissolution from pH 2 to 11 and temperatures from 5 to 75°C",
+    "author": [
+      { "family": "Gudbrandsson", "given": "Snorri" },
+      { "family": "Wolff-Boenisch", "given": "Domenik" },
+      { "family": "Gislason", "given": "Sigurdur R." },
+      { "family": "Oelkers", "given": "Eric H." }
+    ],
+    "issued": { "date-parts": [[2011]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "75",
+    "issue": "18",
+    "page": "5496-5509",
+    "DOI": "10.1016/j.gca.2011.06.035"
+  },
+  {
+    "id": "hangx2009",
+    "type": "article-journal",
+    "title": "Coastal spreading of olivine to control atmospheric CO2 concentrations: A critical analysis of viability",
+    "author": [
+      { "family": "Hangx", "given": "Suzanne J. T." },
+      { "family": "Spiers", "given": "Christopher J." }
+    ],
+    "issued": { "date-parts": [[2009]] },
+    "container-title": "International Journal of Greenhouse Gas Control",
+    "volume": "3",
+    "issue": "6",
+    "page": "757-767",
+    "DOI": "10.1016/j.ijggc.2009.07.001"
+  },
+  {
+    "id": "proctor2000",
+    "type": "article-journal",
+    "title": "Physical and chemical characteristics of blast furnace, basic oxygen furnace, and electric arc furnace steel industry slags",
+    "author": [
+      { "family": "Proctor", "given": "D. M." },
+      { "family": "Fehling", "given": "K. A." },
+      { "family": "Shay", "given": "E. C." },
+      { "family": "Wittenborn", "given": "J. L." },
+      { "family": "Green", "given": "J. J." },
+      { "family": "Avent", "given": "C." },
+      { "family": "Bigham", "given": "R. D." },
+      { "family": "Connolly", "given": "M." },
+      { "family": "Lee", "given": "B." },
+      { "family": "Shepker", "given": "T. O." },
+      { "family": "Zak", "given": "M. A." }
+    ],
+    "issued": { "date-parts": [[2000]] },
+    "container-title": "Environmental Science & Technology",
+    "volume": "34",
+    "issue": "8",
+    "page": "1576-1582",
+    "DOI": "10.1021/es9906002"
+  },
+  {
+    "id": "chaurand2007",
+    "type": "article-journal",
+    "title": "Environmental impacts of steel slag reused in road construction: A crystallographic and molecular (XANES) approach",
+    "author": [
+      { "family": "Chaurand", "given": "Perrine" },
+      { "family": "Rose", "given": "Jérôme" },
+      { "family": "Briois", "given": "Valérie" },
+      { "family": "Olivi", "given": "Luca" },
+      { "family": "Hazemann", "given": "Jean-Louis" },
+      { "family": "Proux", "given": "Olivier" },
+      { "family": "Domas", "given": "Jérémie" },
+      { "family": "Bottero", "given": "Jean-Yves" }
+    ],
+    "issued": { "date-parts": [[2007]] },
+    "container-title": "Journal of Hazardous Materials",
+    "volume": "139",
+    "issue": "3",
+    "page": "537-542",
+    "DOI": "10.1016/j.jhazmat.2006.02.060"
+  },
+  {
+    "id": "yildirim2011",
+    "type": "article-journal",
+    "title": "Chemical, mineralogical, and morphological properties of steel slag",
+    "author": [
+      { "family": "Yildirim", "given": "Irem Zeynep" },
+      { "family": "Prezzi", "given": "Monica" }
+    ],
+    "issued": { "date-parts": [[2011]] },
+    "container-title": "Advances in Civil Engineering",
+    "volume": "2011",
+    "DOI": "10.1155/2011/463638"
+  },
+  {
+    "id": "grafe2011",
+    "type": "article-journal",
+    "title": "Bauxite residue issues: III. Alkalinity and associated chemistry",
+    "author": [
+      { "family": "Gräfe", "given": "Markus" },
+      { "family": "Power", "given": "Greg" },
+      { "family": "Klauber", "given": "Craig" }
+    ],
+    "issued": { "date-parts": [[2011]] },
+    "container-title": "Hydrometallurgy",
+    "volume": "108",
+    "issue": "1-2",
+    "page": "60-79",
+    "DOI": "10.1016/j.hydromet.2011.02.003"
+  },
+  {
+    "id": "mayes2011",
+    "type": "article-journal",
+    "title": "Dispersal and attenuation of trace contaminants downstream of the Ajka bauxite residue (red mud) depository failure, Hungary",
+    "author": [
+      { "family": "Mayes", "given": "William M." },
+      { "family": "Jarvis", "given": "Adam P." },
+      { "family": "Burke", "given": "Ian T." },
+      { "family": "Walton", "given": "M." },
+      { "family": "Feigl", "given": "V." },
+      { "family": "Klebercz", "given": "O." },
+      { "family": "Gruiz", "given": "K." }
+    ],
+    "issued": { "date-parts": [[2011]] },
+    "container-title": "Environmental Science & Technology",
+    "volume": "45",
+    "issue": "12",
+    "page": "5147-5155",
+    "DOI": "10.1021/es200850y"
+  },
+  {
+    "id": "chancey2010",
+    "type": "article-journal",
+    "title": "Comprehensive phase characterization of crystalline and amorphous phases of a Class F fly ash",
+    "author": [
+      { "family": "Chancey", "given": "Ryan T." },
+      { "family": "Stutzman", "given": "Paul" },
+      { "family": "Juenger", "given": "Maria C. G." },
+      { "family": "Fowler", "given": "David W." }
+    ],
+    "issued": { "date-parts": [[2010]] },
+    "container-title": "Cement and Concrete Research",
+    "volume": "40",
+    "issue": "1",
+    "page": "146-156",
+    "DOI": "10.1016/j.cemconres.2009.08.029"
+  },
+  {
+    "id": "izquierdo2012",
+    "type": "article-journal",
+    "title": "Leaching behaviour of elements from coal combustion fly ash: An overview",
+    "author": [
+      { "family": "Izquierdo", "given": "Maria" },
+      { "family": "Querol", "given": "Xavier" }
+    ],
+    "issued": { "date-parts": [[2012]] },
+    "container-title": "International Journal of Coal Geology",
+    "volume": "94",
+    "page": "54-66",
+    "DOI": "10.1016/j.coal.2011.10.006"
+  },
+  {
+    "id": "nist_srm1633b",
+    "type": "standard",
+    "title": "Certificate of Analysis, Standard Reference Material 1633b: Constituent Elements in Coal Fly Ash",
+    "author": [
+      { "literal": "National Institute of Standards and Technology" }
+    ],
+    "publisher": "National Institute of Standards and Technology"
+  },
+  {
+    "id": "nist_srm2691",
+    "type": "standard",
+    "title": "Certificate of Analysis, Standard Reference Material 2691: Coal Fly Ash (ASTM Class C)",
+    "author": [
+      { "literal": "National Institute of Standards and Technology" }
+    ],
+    "publisher": "National Institute of Standards and Technology"
+  },
+  {
+    "id": "jones2019_forge",
+    "type": "report",
+    "title": "Petrography of the Utah FORGE site and environs, Beaver County, Utah",
+    "author": [
+      { "family": "Jones", "given": "C. G." },
+      { "family": "Moore", "given": "J. N." },
+      { "family": "Simmons", "given": "S. F." }
+    ],
+    "issued": { "date-parts": [[2019]] },
+    "publisher": "Utah Geological Survey",
+    "collection-title": "Utah Geological Survey Miscellaneous Publication",
+    "number": "169-K",
+    "DOI": "10.34191/MP-169-K"
+  },
+  {
+    "id": "usgs_bhvo2",
+    "type": "report",
+    "title": "Certificate of Analysis: Basalt, Hawaiian Volcanic Observatory (BHVO-2)",
+    "author": [
+      { "family": "Wilson", "given": "Stephen A." }
+    ],
+    "issued": { "date-parts": [[1997]] },
+    "publisher": "U.S. Geological Survey"
+  },
+  {
+    "id": "usgs_dts2b",
+    "type": "report",
+    "title": "Certificate of Analysis: Dunite, Twin Sisters Mountain, Washington (DTS-2b)",
+    "author": [
+      { "family": "Wilson", "given": "Stephen A." }
+    ],
+    "publisher": "U.S. Geological Survey"
+  },
+  {
+    "id": "usgs_gsp2",
+    "type": "report",
+    "title": "Certificate of Analysis: Granodiorite, Silver Plume, Colorado (GSP-2)",
+    "author": [
+      { "family": "Wilson", "given": "Stephen A." }
+    ],
+    "issued": { "date-parts": [[1998]] },
+    "publisher": "U.S. Geological Survey"
   }
 ]

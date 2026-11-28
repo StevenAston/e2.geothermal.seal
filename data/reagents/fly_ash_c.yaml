@@ -1,0 +1,225 @@
+id: fly_ash_c
+name: "Coal fly ash, ASTM Class C (high-Ca sub-bituminous)"
+role: waste
+density:
+  value: 2600.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: nist_srm2691
+    locator: "High-Ca sub-bituminous Class C fly ash typical solid density (~2550-2700 kg/m^3)"
+  notes: "Higher particle density than Class F due to Ca-rich glass and free CaO."
+notes: "Representative high-calcium ASTM Class C coal fly ash combining crystalline mullite/quartz/hematite, free lime, low-Ca glass, and depolymerized Ca-aluminosilicate glass (NIST SRM 2691 / Izquierdo & Querol 2012)."
+phases:
+  - name: ca_rich_glass
+    db_phase: "Gehlenite"
+    mass_fraction:
+      value: 0.35
+      unit: "1"
+      kind: derived
+      source:
+        key: nist_srm2691
+        locator: "High-Ca (~18-26 wt% CaO) depolymerized Ca-aluminosilicate glass fraction"
+    molar_mass:
+      value: 0.274197
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Ca2(Al2Si)O7"
+    molar_volume:
+      value: 9.024e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, gehlenite standard molar volume (90.24 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "High-calcium Ca-aluminosilicate glass in Class C fly ash"
+    surrogate_rationale: "Thermoddem V1.10 contains no Class C Ca-rich glass. Gehlenite (Ca2Al2SiO7) provides reactive CaO-Al2O3-SiO2 proportions (40.9 wt% CaO, 37.2 wt% Al2O3, 21.9 wt% SiO2) matching cementitious Class C glass domains for pozzolanic C-S-H/calcite bounding."
+  - name: aluminosilicate_glass_sio2
+    db_phase: "Amorphous_silica"
+    mass_fraction:
+      value: 0.22
+      unit: "1"
+      kind: derived
+      source:
+        key: izquierdo2012
+        locator: "Class C siliceous glass fraction (~20-35 wt% Amorphous_silica balance)"
+    molar_mass:
+      value: 0.060083
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry SiO2"
+    molar_volume:
+      value: 2.727e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Silica glass/vitreous SiO2 molar volume (27.27 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Siliceous SiO2 component of Class C fly-ash glass"
+    surrogate_rationale: "Represents the siliceous glass network complementing depolymerized Ca-rich glass so bulk SiO2 (~40 wt%) matches Class C coal fly ash."
+  - name: aluminosilicate_glass_alsi
+    db_phase: "Sillimanite"
+    mass_fraction:
+      value: 0.10
+      unit: "1"
+      kind: derived
+      source:
+        key: izquierdo2012
+        locator: "Class C aluminosilicate glass component (~10 wt% Al2SiO5 balance)"
+    molar_mass:
+      value: 0.162043
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Al2SiO5"
+    molar_volume:
+      value: 4.990e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, sillimanite standard molar volume (49.90 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Aluminosilicate Al2SiO5 component of Class C fly-ash glass"
+    surrogate_rationale: "Balances bulk Al2O3/SiO2 stoichiometry of the Class C glass phase alongside Gehlenite and Amorphous_silica."
+  - name: mullite
+    db_phase: "Mullite"
+    mass_fraction:
+      value: 0.12
+      unit: "1"
+      kind: sourced
+      source:
+        key: izquierdo2012
+        locator: "Reduced crystalline mullite in sub-bituminous Class C fly ash (~8-15 wt%)"
+    molar_mass:
+      value: 0.426046
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Al6Si2O13"
+    molar_volume:
+      value: 1.3455e-4
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, mullite standard molar volume (134.55 cm^3/mol)"
+  - name: quartz
+    db_phase: "Quartz(alpha)"
+    mass_fraction:
+      value: 0.08
+      unit: "1"
+      kind: sourced
+      source:
+        key: izquierdo2012
+        locator: "Crystalline quartz (~5-10 wt%) in sub-bituminous coal fly ash"
+    molar_mass:
+      value: 0.060083
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry SiO2"
+    molar_volume:
+      value: 2.267e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: parkhurst2013
+        locator: "phreeqc.dat Quartz -Vm (22.67 cm^3/mol)"
+  - name: free_lime
+    db_phase: "Lime"
+    mass_fraction:
+      value: 0.08
+      unit: "1"
+      kind: sourced
+      source:
+        key: izquierdo2012
+        locator: "High-calcium Class C fly ash reactive free CaO/C-A phases (~2-15 wt%)"
+    molar_mass:
+      value: 0.056077
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry CaO"
+    molar_volume:
+      value: 1.676e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, lime standard molar volume (16.76 cm^3/mol)"
+  - name: hematite
+    db_phase: "Hematite"
+    mass_fraction:
+      value: 0.05
+      unit: "1"
+      kind: sourced
+      source:
+        key: nist_srm2691
+        locator: "Certified Fe content (~6 wt% Fe2O3 equivalent represented as hematite)"
+    molar_mass:
+      value: 0.159687
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe2O3"
+    molar_volume:
+      value: 3.027e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, hematite standard molar volume (30.27 cm^3/mol)"
+trace_elements:
+  - element: Cr
+    host_phase: hematite
+    content:
+      value: 6.8e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm2691
+        locator: "NIST SRM 2691 information value Cr = 68 mg/kg"
+  - element: V
+    host_phase: ca_rich_glass
+    content:
+      value: 1.50e-4
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Typical sub-bituminous Class C fly ash V (~150 mg/kg within Izquierdo & Querol 2012 coal ash range 50-400 mg/kg; omitted on SRM 2691 certificate)."
+  - element: Ni
+    host_phase: hematite
+    content:
+      value: 5.3e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm2691
+        locator: "NIST SRM 2691 information value Ni = 53 mg/kg"
+  - element: As
+    host_phase: ca_rich_glass
+    content:
+      value: 3.0e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: nist_srm2691
+        locator: "NIST SRM 2691 information value As = 30 mg/kg"
+  - element: Se
+    host_phase: ca_rich_glass
+    content:
+      value: 5.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Representative Class C Se (~5 mg/kg within Izquierdo & Querol 2012 coal ash range; omitted on SRM 2691 certificate)."

@@ -1,0 +1,150 @@
+id: olivine
+name: "Fo90 dunite olivine (control)"
+role: control
+density:
+  value: 3310.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: hangx2009
+    locator: "Section 2: Åheim/Twin Sisters Fo90 dunite control density (~3310 kg/m^3)"
+  notes: "Dense ultramafic dunite grain density dominated by Fo90 olivine."
+notes: "Fo90 dunite control assemblage with exact 90:10 molar Mg:Fe olivine solid solution, accessory orthopyroxene, and oxide host for Cr/V."
+phases:
+  - name: forsterite
+    db_phase: "Forsterite"
+    mass_fraction:
+      value: 0.822
+      unit: "1"
+      kind: derived
+      source:
+        key: hangx2009
+        locator: "Section 2: Fo90-93 dunite (>90-95 wt% olivine) normalized to Fo90 molar ratio"
+      notes: "82.2 wt% Forsterite + 13.2 wt% Fayalite gives exact Fo90.0 molar Mg/(Mg+Fe)."
+    molar_mass:
+      value: 0.140691
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Mg2SiO4"
+    molar_volume:
+      value: 4.365e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, forsterite standard molar volume (43.65 cm^3/mol)"
+  - name: fayalite
+    db_phase: "Fayalite"
+    mass_fraction:
+      value: 0.132
+      unit: "1"
+      kind: derived
+      source:
+        key: hangx2009
+        locator: "Section 2: Fo90 olivine iron end-member component"
+      notes: "13.2 wt% Fe2SiO4 complements 82.2 wt% Mg2SiO4 at Fo90."
+    molar_mass:
+      value: 0.203771
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe2SiO4"
+    molar_volume:
+      value: 4.628e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, fayalite standard molar volume (46.28 cm^3/mol)"
+  - name: enstatite
+    db_phase: "Enstatite(alpha)"
+    mass_fraction:
+      value: 0.036
+      unit: "1"
+      kind: derived
+      source:
+        key: hangx2009
+        locator: "Section 2: accessory orthopyroxene (<5-10% total accessory assemblage)"
+    molar_mass:
+      value: 0.100387
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry MgSiO3"
+    molar_volume:
+      value: 3.131e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, clinoenstatite/enstatite standard molar volume (31.31 cm^3/mol)"
+  - name: spinel_oxide
+    db_phase: "Magnetite"
+    mass_fraction:
+      value: 0.010
+      unit: "1"
+      kind: assumption
+      notes: "1.0 wt% accessory Cr-spinel/magnetite phase consistent with <10% dunite accessories; Magnetite used as db_phase so Cr release is governed solely by DTS-2b trace_elements without stoichiometric Cr double-counting."
+    molar_mass:
+      value: 0.231531
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe3O4"
+    molar_volume:
+      value: 4.452e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, magnetite standard molar volume (44.52 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Accessory chromian spinel / magnetite"
+    surrogate_rationale: "Using Magnetite (Fe3O4) rather than Chromite (FeCr2O4) avoids double-counting Cr beyond the certified 1,550 mg/kg DTS-2b trace content during congruent trace-element release."
+trace_elements:
+  - element: Cr
+    host_phase: spinel_oxide
+    content:
+      value: 1.55e-3
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_dts2b
+        locator: "Certified/recommended Cr = 1550 mg/kg in DTS-2b Twin Sisters dunite"
+  - element: V
+    host_phase: spinel_oxide
+    content:
+      value: 2.2e-5
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_dts2b
+        locator: "Recommended V = 22 mg/kg in DTS-2b Twin Sisters dunite"
+  - element: Ni
+    host_phase: forsterite
+    content:
+      value: 3.78e-3
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: usgs_dts2b
+        locator: "Certified Ni = 3780 mg/kg substituting in olivine (DTS-2b)"
+  - element: As
+    host_phase: forsterite
+    content:
+      value: 1.0e-7
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Ultramafic dunite As information bound (<0.1-0.5 mg/kg in DTS-2b; below routine quantification)."
+  - element: Se
+    host_phase: forsterite
+    content:
+      value: 2.0e-8
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Ultramafic dunite Se detection-limit bound (<0.05 mg/kg in DTS-2b)."

@@ -1,0 +1,224 @@
+id: bayer_red_mud
+name: "Bayer bauxite residue (red mud)"
+role: waste
+density:
+  value: 3050.0
+  unit: "kg/m^3"
+  kind: sourced
+  source:
+    key: grafe2011
+    locator: "Bauxite residue mineralogical compilation (hematite/goethite/aluminate matrix density ~2900-3300 kg/m^3)"
+  notes: "Dry solid grain density of iron-oxide-dominated Bayer process residue."
+notes: "Representative Bayer red mud composition derived from Gräfe et al. (2011) and Ajka bauxite residue trace chemistry (Mayes et al. 2011)."
+phases:
+  - name: hematite
+    db_phase: "Hematite"
+    mass_fraction:
+      value: 0.35
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Major iron oxide in Bayer residue (10-40 wt% hematite)"
+    molar_mass:
+      value: 0.159687
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Fe2O3"
+    molar_volume:
+      value: 3.027e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, hematite standard molar volume (30.27 cm^3/mol)"
+  - name: goethite
+    db_phase: "Goethite"
+    mass_fraction:
+      value: 0.20
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Common iron oxyhydroxide fraction (0-45 wt% goethite)"
+    molar_mass:
+      value: 0.088851
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry FeOOH"
+    molar_volume:
+      value: 2.082e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, goethite standard molar volume (20.82 cm^3/mol)"
+  - name: boehmite
+    db_phase: "Boehmite"
+    mass_fraction:
+      value: 0.12
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Residual Al-oxyhydroxide (0-15 wt% boehmite)"
+    molar_mass:
+      value: 0.059988
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry AlO(OH)"
+    molar_volume:
+      value: 1.954e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, boehmite standard molar volume (19.54 cm^3/mol)"
+  - name: gibbsite
+    db_phase: "Gibbsite"
+    mass_fraction:
+      value: 0.06
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Residual trihydrate Al(OH)3 (0-10 wt% gibbsite)"
+    molar_mass:
+      value: 0.078003
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Al(OH)3"
+    molar_volume:
+      value: 3.196e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, gibbsite standard molar volume (31.96 cm^3/mol)"
+  - name: desilication_product
+    db_phase: "Nepheline"
+    mass_fraction:
+      value: 0.17
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Desilication product (sodalite/cancrinite, 5-25 wt% in Bayer red mud)"
+    molar_mass:
+      value: 0.142052
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Na(AlSi)O4"
+    molar_volume:
+      value: 5.416e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, nepheline standard molar volume (54.16 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Bayer desilication product (sodalite / cancrinite Na8Al6Si6O24(CO3,OH)2)"
+    surrogate_rationale: "Thermoddem V1.10 lacks sodalite and cancrinite. Nepheline (NaAlSiO4) preserves the exact 1:1:1 Na:Al:Si feldspathoid framework stoichiometry of the sodalite/cancrinite aluminosilicate cage."
+  - name: calcite
+    db_phase: "Calcite"
+    mass_fraction:
+      value: 0.07
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Carbonated/causticization calcite fraction (1-15 wt%)"
+    molar_mass:
+      value: 0.100086
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry CaCO3"
+    molar_volume:
+      value: 3.690e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: parkhurst2013
+        locator: "phreeqc.dat Calcite -Vm (36.9 cm^3/mol)"
+  - name: residual_naoh
+    db_phase: "Na2O"
+    mass_fraction:
+      value: 0.03
+      unit: "1"
+      kind: sourced
+      source:
+        key: grafe2011
+        locator: "Entrained caustic liquor alkalinity (equivalent to ~2-4 wt% residual NaOH/Na2O)"
+    molar_mass:
+      value: 0.061979
+      unit: "kg/mol"
+      kind: derived
+      source:
+        key: blanc2012
+        locator: "Thermoddem V1.10 phase stoichiometry Na2O"
+    molar_volume:
+      value: 2.588e-5
+      unit: "m^3/mol"
+      kind: sourced
+      source:
+        key: robie1995
+        locator: "Table 1, Na2O standard molar volume (25.88 cm^3/mol)"
+    is_surrogate: true
+    surrogate_for: "Residual soluble NaOH entrained caustic alkalinity"
+    surrogate_rationale: "PHREEQC databases exclude solid NaOH as a low-stability phase; Na2O reacts instantaneously with water via Na2O + 2H+ = 2Na+ + H2O, liberating identical OH- alkalinity per mole of Na."
+trace_elements:
+  - element: Cr
+    host_phase: hematite
+    content:
+      value: 8.30e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: mayes2011
+        locator: "Ajka source red mud Cr range (733-934 mg/kg; midpoint 830 mg/kg)"
+  - element: V
+    host_phase: goethite
+    content:
+      value: 9.10e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: mayes2011
+        locator: "Ajka source red mud V range (860-963 mg/kg; midpoint 910 mg/kg)"
+  - element: Ni
+    host_phase: goethite
+    content:
+      value: 2.50e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: mayes2011
+        locator: "Ajka source red mud Ni (>250 mg/kg reported)"
+  - element: As
+    host_phase: desilication_product
+    content:
+      value: 1.10e-4
+      unit: "kg/kg"
+      kind: sourced
+      source:
+        key: mayes2011
+        locator: "Ajka source red mud As (~37-150 mg/kg; representative 110 mg/kg)"
+  - element: Se
+    host_phase: desilication_product
+    content:
+      value: 5.0e-6
+      unit: "kg/kg"
+      kind: assumption
+      notes: "Representative trace Se (~5 mg/kg) in bauxite residue pending site assay (Gräfe et al. 2011 notes minor Se enrichment relative to parent ore)."

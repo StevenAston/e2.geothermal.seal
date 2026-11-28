@@ -268,6 +268,7 @@ All gate thresholds in §7.4 and §8.5 are proposals. Agents must not change the
 2. Is there published water chemistry for Cape Station or Utah FORGE to replace the formation-water assumption?
 3. Molar volumes and rate laws for slag and fly-ash glasses: which surrogates are defensible?
 4. Natural vertical Darcy flux between A and B after depletion: what range is physically plausible?
+5. Baseline reagent trace-metal assays (`As`, `Se`, and representative `Cr`, `V`, `Ni` where published studies quote ranges or uncertified information values; marked `kind: assumption` in `data/reagents/*.yaml` until supplier assays are supplied).
 
 ## 12. Key references (verify each before adding to the bibliography)
 
