@@ -1,0 +1,148 @@
+# TASKS — e2.geothermal.seal
+
+Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<reason>)`. Agents set `doing` and `review`; Steve sets `done`. Rules are in `AGENTS.md`; scope and design are in `SPEC.md`.
+
+---
+
+## Stage 0 — batch geochemistry (SPEC §7)
+
+### T0.1 — Scaffold the repository
+- **Depends:** —
+- **Status:** todo
+- **Spec:** §5.1, §5.5, §5.6
+- **Do:** `pyproject.toml` with `[tool.pixi]` (Python ≥ 3.12; platforms `win-64`, `linux-64`; tasks `test`, `lint`, `format`), committed `pixi.lock`, `src/e2seal/` with empty modules from §5.4, ruff and pytest configuration, `.gitignore` (including `results/`), GitHub Actions CI on Windows and Ubuntu using `prefix-dev/setup-pixi` (test + lint), `LICENSE` (MIT), `LICENSE-docs` (CC-BY-4.0), a stub `README.md`, `docs/adr/0000-template.md`.
+- **Done when:** `pytest` and `ruff check` pass locally on Windows and in CI on both operating systems, and the Commands section of `AGENTS.md` matches reality.
+
+### T0.2 — Parameter registry and bibliography
+- **Depends:** T0.1
+- **Status:** todo
+- **Spec:** §5.3
+- **Do:** pydantic models, YAML loader for `data/registry/`, CSL-JSON loader for `data/bib/references.json`, `e2seal validate`, and a helper that renders a provenance table.
+- **Done when:** `validate` rejects, with a clear message, a parameter missing `unit` or `kind`; a `sourced` or `derived` parameter with no `source`; and a `source` key absent from the bibliography. Each failure case has a test.
+
+### T0.3 — Choose the PHREEQC binding (ADR 0001) and build the engine adapter
+- **Depends:** T0.1
+- **Status:** todo
+- **Spec:** §5.1, §5.2
+- **Do:** check whether IPhreeqc is available on conda-forge; evaluate the candidate bindings against the §5.1 criteria, write ADR 0001, and implement `e2seal.engine` (run input text, return tables parsed by header, record PHREEQC, database and binding versions).
+- **Done when:** Steve approves ADR 0001; a smoke test (calcite saturation index in pure water at 25 °C) passes on Windows and Linux and matches PHREEQC's own output to 1e-6; two worker processes run at once without interfering.
+
+### T0.4 — Validate and choose the thermodynamic database (ADR 0002)
+- **Depends:** T0.2, T0.3
+- **Status:** todo
+- **Spec:** §6.1, §6.2, §11 Q1
+- **Do:** compare `llnl.dat` and Thermoddem against Duan & Sun (2003) CO₂ solubility (100–250 °C; 10, 20, 35 MPa; 0 and 1 mol/kg NaCl) and Plummer & Busenberg (1982) calcite solubility (to 90 °C). Write `docs/validation/t04.md` and ADR 0002.
+- **Done when:** deviations are tabulated for every grid point; ADR 0002 records the chosen database and the pressure range it can be trusted over; Steve approves it.
+
+### T0.5 — Reagent library
+- **Depends:** T0.2, T0.4
+- **Status:** todo
+- **Spec:** §6.4
+- **Do:** one YAML file per reagent in `data/reagents/` (phase assemblage by mass, density, trace-element hosts, provenance), plus `docs/reagents.md` explaining every surrogate.
+- **Done when:** all eight reagents in §6.4 load and validate; every phase exists in the chosen database or maps to a documented surrogate; mass fractions sum to 1 ± 0.001.
+
+### T0.6 — Kinetic rate library
+- **Depends:** T0.4, T0.5
+- **Status:** todo
+- **Spec:** §6.3
+- **Do:** rate parameters with provenance for every reactive primary phase; generator for PHREEQC RATES and KINETICS blocks; surface-area calculation from particle size.
+- **Done when:** generated rates match hand-calculated values at 25 °C and 200 °C within 1%, and the far-from-equilibrium and near-equilibrium limits behave correctly (tests).
+
+### T0.7 — Batch experiment builders (E0.1–E0.5)
+- **Depends:** T0.3, T0.5, T0.6
+- **Status:** todo
+- **Spec:** §7.2, §5.5
+- **Do:** builders that turn a scenario YAML into PHREEQC input for each experiment; example scenarios in `scenarios/stage0/`.
+- **Done when:** one run of each experiment completes and writes tables plus `manifest.json` as §5.5 specifies.
+
+### T0.8 — Stage 0 metrics
+- **Depends:** T0.7
+- **Status:** todo
+- **Spec:** §7.3
+- **Do:** net solid-volume change, CO₂ mineralised, pH, trace-metal concentrations, and E0.3 and E0.4 precipitated volumes.
+- **Done when:** tests against hand-calculated cases pass, including full forsterite → magnesite + silica conversion (volume ratio from molar volumes) and CO₂ uptake stoichiometry.
+
+### T0.9 — Sweep runner
+- **Depends:** T0.7
+- **Status:** todo
+- **Spec:** §5.5
+- **Do:** scenario expansion, capped process pool, result caching by input hash.
+- **Done when:** a 20-run sweep uses at most half the logical CPUs by default; a rerun makes zero PHREEQC calls; results are identical with 1 worker and with N workers.
+
+### T0.10 — Stage 0 runs and report
+- **Depends:** T0.8, T0.9
+- **Status:** todo
+- **Spec:** §7.2–§7.5
+- **Do:** run the full E0.1–E0.5 grids; write `reports/stage0.md` with figures, the Gate 0 evaluation and the provenance table.
+- **Done when:** every figure traces to a run manifest, and the Gate 0 section states pass or fail against §7.4 with the supporting numbers.
+
+### T0.11 — Preprint package
+- **Depends:** T0.10
+- **Status:** todo
+- **Spec:** §5.6, §7.5
+- **Do:** preprint draft in `docs/preprint/`, `CITATION.cff` (ORCID 0009-0001-0772-9932), `.zenodo.json`.
+- **Done when:** Steve approves the draft for upload to Zenodo.
+
+### G0 — Gate 0 review (Steve)
+- **Depends:** T0.10
+- **Status:** todo
+- **Done when:** Steve records go or no-go here. No-go ends the project or triggers a rescope.
+
+---
+
+## Stage 1 — 1D column (SPEC §8)
+
+### T1.1 — Grid and initial temperature profile
+- **Depends:** G0
+- **Status:** todo
+- **Spec:** §8.1, §8.3
+- **Done when:** tests confirm cell-size limits (1 m near the boundary, ≤ 10 m elsewhere) and the error-function profile's end temperatures and thickness.
+
+### T1.2 — Heat solver (ADR 0003 for the water-property package)
+- **Depends:** T1.1
+- **Status:** todo
+- **Spec:** §8.2, §8.4
+- **Done when:** maximum error against the analytic temperature-step solution is ≤ 1%, the energy balance closes, and Steve approves ADR 0003.
+
+### T1.3 — Flow solver and permeability laws
+- **Depends:** T1.1
+- **Status:** todo
+- **Spec:** §8.2, §8.4
+- **Done when:** mass balance closes to 1e-10 relative; a hydrostatic column with zero imposed flux stays static; Kozeny–Carman and cubic-law updates pass unit tests.
+
+### T1.4 — Operator-split coupling to PHREEQC
+- **Depends:** T1.2, T1.3
+- **Status:** todo
+- **Spec:** §8.2, §8.4
+- **Done when:** L2 difference from PHREEQC's TRANSPORT block is ≤ 1% for a conservative tracer and for calcite dissolution with feedback off; the adaptive step respects Courant ≤ 1 and ≤ 1% porosity change per step.
+
+### T1.5 — Initial and boundary conditions, stage 1 scenarios
+- **Depends:** T1.4, T0.5
+- **Status:** todo
+- **Spec:** §8.3
+- **Done when:** loading profiles, inflow (including the delayed-trigger variant) and the flux sweep are expressible as scenarios that validate; the base case runs to completion.
+
+### T1.6 — Stage 1 metrics
+- **Depends:** T1.4
+- **Status:** todo
+- **Spec:** §8.5
+- **Done when:** harmonic-mean permeability, inlet permeability and precipitate-location metrics pass tests on synthetic profiles.
+
+### T1.7 — Stage 1 sweeps and report
+- **Depends:** T1.5, T1.6, T0.9
+- **Status:** todo
+- **Spec:** §8.5, §8.7
+- **Done when:** `reports/stage1.md` contains figures, the Gate 1 evaluation against §8.5 and the provenance table.
+
+### G1 — Gate 1 review (Steve)
+- **Depends:** T1.7
+- **Status:** todo
+- **Done when:** Steve records go or no-go here. Go triggers a full specification of stages 2–4 (SPEC §9).
+
+---
+
+## Proposed
+
+Agents add out-of-scope ideas here as one line each: what, why, which task it would touch. Steve accepts or rejects.
+
+_(none yet)_
