@@ -1,0 +1,958 @@
+"""Stage 0 batch experiment builders (E0.1-E0.5), deterministic run keys, and runners."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import subprocess
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from string import Template
+from typing import Any, Literal
+
+import pandas as pd
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from e2seal.bib import RegistryValidationError
+from e2seal.engine import (
+    ENGINE_SCHEMA_VERSION,
+    EngineResult,
+    EngineVersions,
+    PhreeqcExecutionError,
+    PhreeqcJob,
+    co2_h2o_gas_pressures_atm,
+    pressure_pa_to_phreeqc_atm,
+    resolve_thermo_database,
+    run_phreeqc_parallel,
+    sha256_file,
+    temp_k_to_phreeqc_c,
+    volume_m3_to_phreeqc_l,
+)
+from e2seal.kinetics import KineticControls, build_kinetics
+from e2seal.reagents import ReagentLibrary, ReagentSpec, aggregate_db_phase_moles
+from e2seal.registry import Registry
+
+BATCH_SCHEMA_VERSION = "1"
+DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
+DEFAULT_OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"
+
+ExperimentId = Literal["E0.1", "E0.2", "E0.3", "E0.4", "E0.5"]
+RedoxMode = Literal["anoxic", "oxic"]
+PrecipitationModel = Literal["kinetic", "equilibrium"]
+
+# Numerical output schedule (s): log-spaced from 1 s to 10 Julian years (including 2 yr gate mark).
+DEFAULT_STAGE0_OUTPUT_TIMES_S: tuple[float, ...] = (
+    1.0,
+    10.0,
+    100.0,
+    1000.0,
+    10_000.0,
+    86_400.0,
+    864_000.0,
+    8_640_000.0,
+    31_557_600.0,
+    63_115_200.0,
+    157_788_000.0,
+    315_576_000.0,
+)
+
+# IUPAC standard atomic weights (kg/mol) for trace elements (AGENTS.md Rule 1 exempted constants).
+TRACE_ELEMENT_ATOMIC_MASS_KG_PER_MOL: dict[str, float] = {
+    "Cr": 0.0519961,
+    "V": 0.0509415,
+    "Ni": 0.0586934,
+    "As": 0.0749216,
+    "Se": 0.078971,
+}
+
+# Representative oxidized/neutral oxide stoichiometries released congruently with host dissolution.
+_TRACE_OXIDE_FORMULA: dict[str, str] = {
+    "Cr": "CrO1.5",
+    "V": "VO2.5",
+    "Ni": "NiO",
+    "As": "AsO2.5",
+    "Se": "SeO2",
+}
+
+KINETIC_SECONDARY_PHASES: tuple[str, ...] = (
+    "Calcite",
+    "Magnesite(Natur)",
+    "Quartz(alpha)",
+    "Chalcedony",
+)
+
+EQUILIBRIUM_ONLY_SECONDARY_PHASES: tuple[str, ...] = (
+    "Siderite",
+    "Amorphous_silica",
+    "Kaolinite",
+    "Beidellite(Ca)",
+    "Beidellite(Na)",
+    "Beidellite(Mg)",
+    "Saponite(Ca)",
+    "Saponite(Na)",
+    "Saponite(Mg)",
+    "Nontronite(Ca)",
+    "Montmorillonite(HcCa)",
+    "Smectite(MX80)",
+    "Tobermorite(11A)",
+    "Tobermorite(14A)",
+    "Xonotlite",
+    "Hematite",
+    "Goethite",
+)
+
+_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+
+
+class BatchScenarioError(ValueError):
+    """Raised when a Stage 0 scenario file is invalid or references missing assets."""
+
+
+class Stage0Scenario(BaseModel):
+    """Validated Stage 0 batch experiment configuration (SI units and solver controls)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["1"] = "1"
+    id: str
+    name: str
+    experiment: ExperimentId
+    description: str = ""
+    reagent_id: str | None = None
+    temperature_k: float | str | None = None
+    temp_a_k: float | str | None = None
+    temp_b_k: float | str | None = None
+    pressure_pa: float | str = "pore_pressure_base"
+    solid_water_ratio: float = 1.0
+    particle_diameter_m: float = 5.0e-5
+    redox: RedoxMode = "anoxic"
+    precipitation_model: PrecipitationModel = "kinetic"
+    suppress_dolomite: bool = True
+    output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
+    tolerance_mol: float = 1.0e-8
+    cvode_steps: int = 500
+    bad_step_max: int = 5000
+    database: str = DEFAULT_DB_NAME
+    overlay: str | None = DEFAULT_OVERLAY_NAME
+    registry_overrides: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("id", "name", "database")
+    @classmethod
+    def _non_empty_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("must be a non-empty string")
+        return stripped
+
+    @field_validator("solid_water_ratio", "particle_diameter_m", "tolerance_mol")
+    @classmethod
+    def _positive_finite(cls, value: float) -> float:
+        if not math.isfinite(value) or value <= 0.0:
+            raise ValueError(f"must be finite and > 0, got {value}")
+        return value
+
+    @field_validator("cvode_steps")
+    @classmethod
+    def _valid_cvode_steps(cls, value: int) -> int:
+        if value < 100:
+            raise ValueError(f"cvode_steps must be >= 100, got {value}")
+        return value
+
+    @field_validator("bad_step_max")
+    @classmethod
+    def _valid_bad_step_max(cls, value: int) -> int:
+        if value < 500:
+            raise ValueError(f"bad_step_max must be >= 500, got {value}")
+        return value
+
+    @field_validator("output_times_s")
+    @classmethod
+    def _increasing_times(cls, value: tuple[float, ...]) -> tuple[float, ...]:
+        KineticControls(output_times_s=value)
+        return value
+
+    @field_validator("registry_overrides")
+    @classmethod
+    def _finite_overrides(cls, value: dict[str, float]) -> dict[str, float]:
+        for key, val in value.items():
+            if not isinstance(val, (int, float)) or isinstance(val, bool) or not math.isfinite(val):
+                raise ValueError(f"registry_overrides['{key}'] must be finite numeric, got {val!r}")
+        return value
+
+    @model_validator(mode="after")
+    def _check_experiment_fields(self) -> Stage0Scenario:
+        if self.experiment == "E0.4":
+            if self.reagent_id is None:
+                self.reagent_id = "host_granitoid"
+            elif self.reagent_id != "host_granitoid":
+                raise ValueError("E0.4 cooling-step scenarios must use reagent_id='host_granitoid'")
+        elif not self.reagent_id or not self.reagent_id.strip():
+            raise ValueError(f"Experiment '{self.experiment}' requires a non-empty 'reagent_id'")
+
+        if self.experiment in ("E0.1", "E0.2", "E0.5"):
+            if self.temperature_k is None:
+                raise ValueError(f"Experiment '{self.experiment}' requires 'temperature_k'")
+        else:
+            if self.temp_a_k is None or self.temp_b_k is None:
+                raise ValueError(
+                    f"Experiment '{self.experiment}' requires both 'temp_a_k' and 'temp_b_k'"
+                )
+        return self
+
+
+class RunManifest(BaseModel):
+    """Serializable provenance manifest written to ``manifest.json`` per SPEC §5.5."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_key: str
+    batch_schema_version: str = BATCH_SCHEMA_VERSION
+    scenario: dict[str, Any]
+    resolved_inputs: dict[str, Any]
+    used_parameter_ids: list[str]
+    used_parameters: dict[str, dict[str, Any]]
+    reagent_id: str
+    used_reagent_ids: list[str]
+    initial_solid_volume_m3_per_kgw: float
+    initial_reagent_mass_kg_per_kgw: float
+    initial_primary_moles: dict[str, float]
+    git_commit: str
+    git_dirty: bool
+    engine_versions: EngineVersions
+    max_ionic_strength: float
+    high_ionic_strength_warning: bool
+    warnings: str
+    output_files: list[str]
+
+
+@dataclass(frozen=True)
+class PreparedBatchRun:
+    """Rendered PHREEQC script plus resolved payload and deterministic run key."""
+
+    scenario: Stage0Scenario
+    reagent: ReagentSpec
+    input_text: str
+    run_key: str
+    resolved_inputs: dict[str, Any]
+    used_parameter_ids: tuple[str, ...]
+    used_parameters: dict[str, dict[str, Any]]
+    used_reagents: dict[str, dict[str, Any]]
+    initial_solid_volume_m3_per_kgw: float
+    initial_primary_moles: dict[str, float]
+    database_path: Path
+    overlay_path: Path | None
+    database_sha256: str
+    overlay_sha256: str | None
+
+
+@dataclass(frozen=True)
+class BatchRunResult:
+    """Result of executing (or loading from cache) a Stage 0 batch experiment."""
+
+    run_dir: Path
+    manifest: RunManifest
+    selected_output: pd.DataFrame
+    trace_metals: pd.DataFrame | None
+    from_cache: bool
+
+
+def _load_template(name: str) -> Template:
+    path = _TEMPLATES_DIR / name
+    if not path.is_file():
+        raise FileNotFoundError(f"PHREEQC batch template not found: {path}")
+    return Template(path.read_text(encoding="utf-8"))
+
+
+def _effective_registry(registry: Registry, overrides: dict[str, float]) -> Registry:
+    if not overrides:
+        return registry
+    entries = {pid: registry.get(pid) for pid in registry.ids()}
+    for pid, val in overrides.items():
+        if pid not in entries:
+            raise RegistryValidationError(
+                f"Scenario registry_overrides references unknown parameter '{pid}'"
+            )
+        entries[pid] = entries[pid].model_copy(update={"value": float(val)})
+    return Registry(entries)
+
+
+def _resolve_scalar_or_ref(
+    raw: float | str,
+    expected_unit: str,
+    registry: Registry,
+    used_ids: set[str],
+    field_name: str,
+) -> float:
+    if isinstance(raw, str):
+        if raw not in registry:
+            raise BatchScenarioError(
+                f"Scenario field '{field_name}' references unknown registry parameter '{raw}'"
+            )
+        entry = registry.get(raw)
+        if entry.unit != expected_unit:
+            raise BatchScenarioError(
+                f"Registry parameter '{raw}' for '{field_name}' must use '{expected_unit}', "
+                f"got '{entry.unit}'"
+            )
+        used_ids.add(raw)
+        return float(entry.value)
+    if isinstance(raw, bool) or not math.isfinite(float(raw)):
+        raise BatchScenarioError(f"Scenario field '{field_name}' must be finite numeric, got {raw}")
+    return float(raw)
+
+
+def _registry_param(
+    registry: Registry,
+    param_id: str,
+    expected_unit: str,
+    used_ids: set[str],
+) -> float:
+    if param_id not in registry:
+        raise RegistryValidationError(f"Missing required registry parameter '{param_id}'")
+    entry = registry.get(param_id)
+    if entry.unit != expected_unit:
+        raise RegistryValidationError(
+            f"Parameter '{param_id}' must use SI unit '{expected_unit}', got '{entry.unit}'"
+        )
+    used_ids.add(param_id)
+    return float(entry.value)
+
+
+def _format_equilibrium_phases(
+    phase_names: Sequence[str], initial_moles: dict[str, float] | None = None
+) -> str:
+    lines: list[str] = []
+    for name in phase_names:
+        moles = 0.0 if initial_moles is None else initial_moles.get(name, 0.0)
+        lines.append(f"    {name} 0.0 {moles:.8g}")
+    return "\n".join(lines)
+
+
+def _secondary_phase_list(
+    *, include_kinetic_secondaries: bool, suppress_dolomite: bool
+) -> tuple[str, ...]:
+    phases: list[str] = []
+    if include_kinetic_secondaries:
+        phases.extend(KINETIC_SECONDARY_PHASES)
+    phases.extend(EQUILIBRIUM_ONLY_SECONDARY_PHASES)
+    if not suppress_dolomite:
+        phases.append("Dolomite")
+    return tuple(phases)
+
+
+def _host_phases_block(reagents: ReagentLibrary, host_ratio_kg_per_kg: float) -> str:
+    host = reagents.get("host_granitoid")
+    moles = aggregate_db_phase_moles(host, host_ratio_kg_per_kg)
+    # Seed 0 allows secondary Hematite precipitation if oversaturated without a bare constant.
+    moles.setdefault("Hematite", 0.0)
+    return _format_equilibrium_phases(list(moles), moles)
+
+
+def _render_fluid_block(
+    *,
+    redox: RedoxMode,
+    temp_k: float,
+    pressure_pa: float,
+    registry: Registry,
+    reagents: ReagentLibrary,
+    used_ids: set[str],
+) -> str:
+    nacl = _registry_param(registry, "fluid.nacl_molality", "mol/kg", used_ids)
+    temp_c = temp_k_to_phreeqc_c(temp_k)
+    pressure_atm = pressure_pa_to_phreeqc_atm(pressure_pa)
+    if redox == "oxic":
+        o2_mol = _registry_param(registry, "fluid.oxic_dissolved_o2_molality", "mol/kg", used_ids)
+        tpl = _load_template("fluid_oxic.pqi")
+        # PHREEQC SOLUTION O(0) takes moles of zero-valent O atoms (2 per O2 molecule).
+        return tpl.substitute(
+            temp_c=f"{temp_c:.4f}",
+            pressure_atm=f"{pressure_atm:.6f}",
+            nacl_molality=f"{nacl:.8g}",
+            o_zero_molality=f"{2.0 * o2_mol:.8g}",
+        )
+    host_ratio = _registry_param(
+        registry, "fluid.host_equilibration_solid_water_ratio", "kg/kg", used_ids
+    )
+    tpl = _load_template("fluid_anoxic.pqi")
+    return tpl.substitute(
+        temp_c=f"{temp_c:.4f}",
+        pressure_atm=f"{pressure_atm:.6f}",
+        nacl_molality=f"{nacl:.8g}",
+        host_phases_block=_host_phases_block(reagents, host_ratio),
+    )
+
+
+def _reaction_formula_block(reagent: ReagentSpec, reagent_mass_kg: float) -> str:
+    totals = aggregate_db_phase_moles(reagent, reagent_mass_kg)
+    for trace in reagent.trace_elements:
+        if trace.content.value > 0.0:
+            oxide = _TRACE_OXIDE_FORMULA[trace.element]
+            mol = (
+                reagent_mass_kg
+                * trace.content.value
+                / TRACE_ELEMENT_ATOMIC_MASS_KG_PER_MOL[trace.element]
+            )
+            totals[oxide] = totals.get(oxide, 0.0) + mol
+    return "\n".join(f"    {formula} {amount:.8g}" for formula, amount in totals.items())
+
+
+def _augment_kinetics_with_traces_and_cvode(
+    reagent: ReagentSpec,
+    reagent_mass_kg: float,
+    kinetics_text: str,
+    *,
+    cvode_steps: int,
+    bad_step_max: int,
+) -> str:
+    updated = kinetics_text
+    for phase in reagent.phases:
+        reactant_name = f"primary_{reagent.id}_{phase.name}"
+        host_moles = reagent_mass_kg * phase.mass_fraction.value / phase.molar_mass.value
+        extras: list[str] = []
+        for trace in reagent.trace_elements:
+            if trace.host_phase == phase.name and trace.content.value > 0.0:
+                el_moles = (
+                    reagent_mass_kg
+                    * trace.content.value
+                    / TRACE_ELEMENT_ATOMIC_MASS_KG_PER_MOL[trace.element]
+                )
+                ratio = el_moles / host_moles
+                extras.append(f"{_TRACE_OXIDE_FORMULA[trace.element]} {ratio:.8e}")
+        if extras:
+            full_formula = f"{phase.db_phase} 1 " + " ".join(extras)
+            pattern = (
+                rf"(^\s*{re.escape(reactant_name)}\r?\n\s*-formula\s+)"
+                rf"{re.escape(phase.db_phase)}\s+1\b"
+            )
+            updated, n_subs = re.subn(
+                pattern,
+                rf"\g<1>{full_formula}",
+                updated,
+                count=1,
+                flags=re.MULTILINE,
+            )
+            if n_subs != 1:
+                raise RuntimeError(
+                    f"Failed to inject congruent trace formula into kinetic reactant "
+                    f"'{reactant_name}'"
+                )
+
+    return updated.replace(
+        "-cvode true",
+        f"-cvode true\n    -cvode_steps {cvode_steps}\n    -bad_step_max {bad_step_max}",
+        1,
+    )
+
+
+def _initial_solid_volume(reagent: ReagentSpec, reagent_mass_kg: float) -> float:
+    return sum(
+        (reagent_mass_kg * phase.mass_fraction.value / phase.molar_mass.value)
+        * phase.molar_volume.value
+        for phase in reagent.phases
+    )
+
+
+def compute_run_key(
+    *,
+    scenario: Stage0Scenario,
+    resolved_inputs: dict[str, Any],
+    used_parameters: dict[str, dict[str, Any]],
+    reagent: ReagentSpec,
+    used_reagents: dict[str, dict[str, Any]] | None = None,
+    input_text: str,
+    database_sha256: str,
+    overlay_sha256: str | None,
+) -> str:
+    """Compute SHA-256 run key per SPEC §5.5 over resolved inputs, script, and DB hashes."""
+    reagents_payload = (
+        used_reagents
+        if used_reagents is not None
+        else {reagent.id: reagent.model_dump(mode="json")}
+    )
+    payload = {
+        "batch_schema_version": BATCH_SCHEMA_VERSION,
+        "engine_schema_version": ENGINE_SCHEMA_VERSION,
+        "scenario": scenario.model_dump(mode="json"),
+        "resolved_inputs": resolved_inputs,
+        "used_parameters": used_parameters,
+        "used_reagents": reagents_payload,
+        "database_sha256": database_sha256,
+        "overlay_sha256": overlay_sha256,
+        "input_text": input_text,
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def load_stage0_scenario(path: Path) -> Stage0Scenario:
+    """Load and validate a Stage 0 scenario YAML file."""
+    if not path.is_file():
+        raise BatchScenarioError(f"Scenario file not found: {path}")
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise BatchScenarioError(f"Invalid YAML in scenario '{path.name}': {exc}") from exc
+    if raw is None:
+        raise BatchScenarioError(f"Scenario file '{path.name}' is empty")
+    try:
+        return Stage0Scenario.model_validate(raw)
+    except ValidationError as exc:
+        lines = [
+            f"{path.name} [{'.'.join(str(p) for p in err.get('loc', ())) or '<root>'}]: "
+            f"{err['msg']}"
+            for err in exc.errors()
+        ]
+        raise BatchScenarioError("\n".join(lines)) from exc
+
+
+def build_batch_experiment(
+    scenario: Stage0Scenario,
+    registry: Registry,
+    reagents: ReagentLibrary,
+    *,
+    thermo_dir: Path | None = None,
+) -> PreparedBatchRun:
+    """Render a deterministic PHREEQC batch input script and compute its SPEC §5.5 run key."""
+    eff_reg = _effective_registry(registry, scenario.registry_overrides)
+    used_ids: set[str] = set(scenario.registry_overrides)
+
+    assert scenario.reagent_id is not None
+    if scenario.reagent_id not in reagents:
+        raise BatchScenarioError(f"Unknown reagent_id '{scenario.reagent_id}' in scenario")
+    reagent = reagents.get(scenario.reagent_id)
+
+    db_path = resolve_thermo_database(scenario.database, thermo_dir=thermo_dir)
+    ov_path = (
+        resolve_thermo_database(scenario.overlay, thermo_dir=thermo_dir)
+        if scenario.overlay is not None
+        else None
+    )
+    db_sha = sha256_file(db_path)
+    ov_sha = sha256_file(ov_path) if ov_path is not None else None
+
+    pressure_pa = _resolve_scalar_or_ref(
+        scenario.pressure_pa, "Pa", eff_reg, used_ids, "pressure_pa"
+    )
+    gas_vol_m3 = _registry_param(eff_reg, "fluid.batch_gas_volume_per_kg_water", "m^3/kg", used_ids)
+    gas_vol_l = volume_m3_to_phreeqc_l(gas_vol_m3)
+    pressure_atm = pressure_pa_to_phreeqc_atm(pressure_pa)
+
+    primary_moles = aggregate_db_phase_moles(reagent, scenario.solid_water_ratio)
+    initial_vol = _initial_solid_volume(reagent, scenario.solid_water_ratio)
+    resolved_inputs: dict[str, Any] = {
+        "experiment": scenario.experiment,
+        "reagent_id": reagent.id,
+        "pressure_pa": pressure_pa,
+        "solid_water_ratio": scenario.solid_water_ratio,
+        "redox": scenario.redox,
+        "suppress_dolomite": scenario.suppress_dolomite,
+    }
+
+    if scenario.experiment == "E0.1":
+        assert scenario.temperature_k is not None
+        temp_k = _resolve_scalar_or_ref(
+            scenario.temperature_k, "K", eff_reg, used_ids, "temperature_k"
+        )
+        resolved_inputs["temperature_k"] = temp_k
+        p_co2_atm, p_h2o_atm = co2_h2o_gas_pressures_atm(temp_k, pressure_pa)
+        secondaries = _secondary_phase_list(
+            include_kinetic_secondaries=True,
+            suppress_dolomite=scenario.suppress_dolomite,
+        )
+        fluid_block = _render_fluid_block(
+            redox=scenario.redox,
+            temp_k=temp_k,
+            pressure_pa=pressure_pa,
+            registry=eff_reg,
+            reagents=reagents,
+            used_ids=used_ids,
+        )
+        input_text = _load_template("batch_e01.pqi").substitute(
+            fluid_block=fluid_block.rstrip(),
+            temp_c=f"{temp_k_to_phreeqc_c(temp_k):.4f}",
+            pressure_atm=f"{pressure_atm:.6f}",
+            gas_volume_l=f"{gas_vol_l:.6g}",
+            p_co2_atm=f"{p_co2_atm:.6f}",
+            p_h2o_atm=f"{p_h2o_atm:.6f}",
+            reaction_block=_reaction_formula_block(reagent, scenario.solid_water_ratio),
+            secondary_phases_block=_format_equilibrium_phases(secondaries),
+            secondary_phase_names=" ".join(secondaries),
+        )
+    elif scenario.experiment in ("E0.2", "E0.5"):
+        assert scenario.temperature_k is not None
+        temp_k = _resolve_scalar_or_ref(
+            scenario.temperature_k, "K", eff_reg, used_ids, "temperature_k"
+        )
+        resolved_inputs["temperature_k"] = temp_k
+        resolved_inputs["particle_diameter_m"] = scenario.particle_diameter_m
+        resolved_inputs["precipitation_model"] = scenario.precipitation_model
+        resolved_inputs["output_times_s"] = list(scenario.output_times_s)
+
+        p_co2_atm, p_h2o_atm = co2_h2o_gas_pressures_atm(temp_k, pressure_pa)
+        is_kinetic_sec = scenario.precipitation_model == "kinetic"
+        secondaries = _secondary_phase_list(
+            include_kinetic_secondaries=not is_kinetic_sec,
+            suppress_dolomite=scenario.suppress_dolomite,
+        )
+        controls = KineticControls(
+            output_times_s=scenario.output_times_s,
+            tolerance_mol=scenario.tolerance_mol,
+        )
+        blocks = build_kinetics(
+            eff_reg,
+            [(reagent, scenario.solid_water_ratio)],
+            scenario.particle_diameter_m,
+            controls,
+            kinetic_secondaries=is_kinetic_sec,
+        )
+        used_ids.update(blocks.parameter_ids)
+        kinetics_block = _augment_kinetics_with_traces_and_cvode(
+            reagent,
+            scenario.solid_water_ratio,
+            blocks.kinetics,
+            cvode_steps=scenario.cvode_steps,
+            bad_step_max=scenario.bad_step_max,
+        )
+        reactant_names = [f"primary_{reagent.id}_{phase.name}" for phase in reagent.phases]
+        if is_kinetic_sec:
+            reactant_names.extend(
+                [
+                    "secondary_calcite",
+                    "secondary_magnesite",
+                    "secondary_quartz",
+                    "secondary_chalcedony",
+                ]
+            )
+        fluid_block = _render_fluid_block(
+            redox=scenario.redox,
+            temp_k=temp_k,
+            pressure_pa=pressure_pa,
+            registry=eff_reg,
+            reagents=reagents,
+            used_ids=used_ids,
+        )
+        input_text = _load_template("batch_e02.pqi").substitute(
+            fluid_block=fluid_block.rstrip(),
+            temp_c=f"{temp_k_to_phreeqc_c(temp_k):.4f}",
+            pressure_atm=f"{pressure_atm:.6f}",
+            gas_volume_l=f"{gas_vol_l:.6g}",
+            p_co2_atm=f"{p_co2_atm:.6f}",
+            p_h2o_atm=f"{p_h2o_atm:.6f}",
+            secondary_phases_block=_format_equilibrium_phases(secondaries),
+            rates_block=blocks.rates.rstrip(),
+            kinetics_block=kinetics_block.rstrip(),
+            secondary_phase_names=" ".join(secondaries),
+            kinetic_reactant_names=" ".join(reactant_names),
+        )
+    elif scenario.experiment == "E0.3":
+        assert scenario.temp_a_k is not None and scenario.temp_b_k is not None
+        temp_a_k = _resolve_scalar_or_ref(scenario.temp_a_k, "K", eff_reg, used_ids, "temp_a_k")
+        temp_b_k = _resolve_scalar_or_ref(scenario.temp_b_k, "K", eff_reg, used_ids, "temp_b_k")
+        resolved_inputs["temp_a_k"] = temp_a_k
+        resolved_inputs["temp_b_k"] = temp_b_k
+        p_co2_atm, p_h2o_atm = co2_h2o_gas_pressures_atm(temp_a_k, pressure_pa)
+        secondaries = _secondary_phase_list(
+            include_kinetic_secondaries=True,
+            suppress_dolomite=scenario.suppress_dolomite,
+        )
+        fluid_block = _render_fluid_block(
+            redox=scenario.redox,
+            temp_k=temp_a_k,
+            pressure_pa=pressure_pa,
+            registry=eff_reg,
+            reagents=reagents,
+            used_ids=used_ids,
+        )
+        input_text = _load_template("batch_e03.pqi").substitute(
+            fluid_block=fluid_block.rstrip(),
+            pressure_atm=f"{pressure_atm:.6f}",
+            temp_a_c=f"{temp_k_to_phreeqc_c(temp_a_k):.4f}",
+            temp_b_c=f"{temp_k_to_phreeqc_c(temp_b_k):.4f}",
+            gas_volume_l=f"{gas_vol_l:.6g}",
+            p_co2_atm=f"{p_co2_atm:.6f}",
+            p_h2o_atm=f"{p_h2o_atm:.6f}",
+            reaction_block=_reaction_formula_block(reagent, scenario.solid_water_ratio),
+            secondary_phases_block=_format_equilibrium_phases(secondaries),
+            secondary_phase_names=" ".join(secondaries),
+        )
+    else:  # E0.4 cooling step
+        assert scenario.temp_a_k is not None and scenario.temp_b_k is not None
+        temp_a_k = _resolve_scalar_or_ref(scenario.temp_a_k, "K", eff_reg, used_ids, "temp_a_k")
+        temp_b_k = _resolve_scalar_or_ref(scenario.temp_b_k, "K", eff_reg, used_ids, "temp_b_k")
+        resolved_inputs["temp_a_k"] = temp_a_k
+        resolved_inputs["temp_b_k"] = temp_b_k
+        nacl = _registry_param(eff_reg, "fluid.nacl_molality", "mol/kg", used_ids)
+        host_ratio = _registry_param(
+            eff_reg, "fluid.host_equilibration_solid_water_ratio", "kg/kg", used_ids
+        )
+        secondaries = _secondary_phase_list(
+            include_kinetic_secondaries=True,
+            suppress_dolomite=scenario.suppress_dolomite,
+        )
+        input_text = _load_template("batch_e04.pqi").substitute(
+            temp_b_c=f"{temp_k_to_phreeqc_c(temp_b_k):.4f}",
+            temp_a_c=f"{temp_k_to_phreeqc_c(temp_a_k):.4f}",
+            pressure_atm=f"{pressure_atm:.6f}",
+            nacl_molality=f"{nacl:.8g}",
+            host_phases_block=_host_phases_block(reagents, host_ratio),
+            secondary_phases_block=_format_equilibrium_phases(secondaries),
+            secondary_phase_names=" ".join(secondaries),
+        )
+
+    sorted_ids = tuple(sorted(used_ids))
+    used_parameters = {pid: eff_reg.get(pid).model_dump(mode="json") for pid in sorted_ids}
+    reagent_ids = {reagent.id}
+    if scenario.redox == "anoxic" or scenario.experiment == "E0.4":
+        reagent_ids.add("host_granitoid")
+    used_reagents = {rid: reagents.get(rid).model_dump(mode="json") for rid in sorted(reagent_ids)}
+    run_key = compute_run_key(
+        scenario=scenario,
+        resolved_inputs=resolved_inputs,
+        used_parameters=used_parameters,
+        reagent=reagent,
+        used_reagents=used_reagents,
+        input_text=input_text,
+        database_sha256=db_sha,
+        overlay_sha256=ov_sha,
+    )
+    return PreparedBatchRun(
+        scenario=scenario,
+        reagent=reagent,
+        input_text=input_text,
+        run_key=run_key,
+        resolved_inputs=resolved_inputs,
+        used_parameter_ids=sorted_ids,
+        used_parameters=used_parameters,
+        used_reagents=used_reagents,
+        initial_solid_volume_m3_per_kgw=initial_vol,
+        initial_primary_moles=primary_moles,
+        database_path=db_path,
+        overlay_path=ov_path,
+        database_sha256=db_sha,
+        overlay_sha256=ov_sha,
+    )
+
+
+def _git_state(cwd: Path | None = None) -> tuple[str, bool]:
+    try:
+        rev = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if rev.returncode != 0:
+            return "unknown", False
+        commit = rev.stdout.strip() or "unknown"
+        status = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        dirty = bool(status.stdout.strip()) if status.returncode == 0 else False
+        return commit, dirty
+    except OSError:
+        return "unknown", False
+
+
+def _extract_trace_metal_table(df: pd.DataFrame) -> pd.DataFrame:
+    base_cols = [c for c in ("sim", "state", "step", "time", "temp(C)", "pH", "pe") if c in df]
+    trace_cols = [
+        col
+        for col in df.columns
+        if col.startswith(("Cr(", "V(", "Ni(", "As(", "Se(", "Cr ", "V ", "Ni ", "As ", "Se "))
+        or col in ("Cr", "V", "Ni", "As", "Se")
+    ]
+    return df[base_cols + trace_cols].copy()
+
+
+def _write_batch_outputs(
+    prepared: PreparedBatchRun,
+    result: EngineResult,
+    run_dir: Path,
+) -> BatchRunResult:
+    table = result.table
+    if "state" in table.columns:
+        react_rows = table[table["state"] == "react"].reset_index(drop=True)
+        if not react_rows.empty:
+            table = react_rows
+
+    ionic_vals = pd.to_numeric(table["mu"], errors="coerce") if "mu" in table.columns else None
+    max_ionic = (
+        float(ionic_vals.dropna().max())
+        if ionic_vals is not None and not ionic_vals.dropna().empty
+        else 0.0
+    )
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    input_path = run_dir / "input.pqi"
+    manifest_path = run_dir / "manifest.json"
+    parquet_path = run_dir / "selected_output.parquet"
+    csv_path = run_dir / "selected_output.csv"
+    trace_parquet = run_dir / "trace_metals.parquet"
+    trace_csv = run_dir / "trace_metals.csv"
+
+    input_path.write_text(prepared.input_text, encoding="utf-8")
+    table.to_parquet(parquet_path, index=False)
+    table.to_csv(csv_path, index=False)
+
+    output_files = [
+        "input.pqi",
+        "manifest.json",
+        "selected_output.parquet",
+        "selected_output.csv",
+    ]
+    trace_df: pd.DataFrame | None = None
+    if prepared.scenario.experiment == "E0.5":
+        trace_df = _extract_trace_metal_table(table)
+        trace_df.to_parquet(trace_parquet, index=False)
+        trace_df.to_csv(trace_csv, index=False)
+        output_files.extend(["trace_metals.parquet", "trace_metals.csv"])
+
+    git_commit, git_dirty = _git_state()
+    manifest = RunManifest(
+        run_key=prepared.run_key,
+        scenario=prepared.scenario.model_dump(mode="json"),
+        resolved_inputs=prepared.resolved_inputs,
+        used_parameter_ids=list(prepared.used_parameter_ids),
+        used_parameters=prepared.used_parameters,
+        reagent_id=prepared.reagent.id,
+        used_reagent_ids=list(prepared.used_reagents),
+        initial_solid_volume_m3_per_kgw=prepared.initial_solid_volume_m3_per_kgw,
+        initial_reagent_mass_kg_per_kgw=prepared.scenario.solid_water_ratio,
+        initial_primary_moles=prepared.initial_primary_moles,
+        git_commit=git_commit,
+        git_dirty=git_dirty,
+        engine_versions=result.versions,
+        max_ionic_strength=max_ionic,
+        high_ionic_strength_warning=max_ionic > 1.0,
+        warnings=result.warnings.strip(),
+        output_files=output_files,
+    )
+    manifest_path.write_text(manifest.model_dump_json(indent=2) + "\n", encoding="utf-8")
+
+    return BatchRunResult(
+        run_dir=run_dir,
+        manifest=manifest,
+        selected_output=table,
+        trace_metals=trace_df,
+        from_cache=False,
+    )
+
+
+def _try_load_cached(prepared: PreparedBatchRun, run_dir: Path) -> BatchRunResult | None:
+    manifest_path = run_dir / "manifest.json"
+    parquet_path = run_dir / "selected_output.parquet"
+    csv_path = run_dir / "selected_output.csv"
+    input_path = run_dir / "input.pqi"
+    trace_parquet = run_dir / "trace_metals.parquet"
+    trace_csv = run_dir / "trace_metals.csv"
+
+    needs_trace = prepared.scenario.experiment == "E0.5"
+    if not (
+        manifest_path.is_file()
+        and parquet_path.is_file()
+        and csv_path.is_file()
+        and input_path.is_file()
+        and (not needs_trace or (trace_parquet.is_file() and trace_csv.is_file()))
+    ):
+        return None
+    try:
+        cached_manifest = RunManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
+    except ValidationError:
+        return None
+    if cached_manifest.run_key != prepared.run_key:
+        return None
+    cached_df = pd.read_parquet(parquet_path)
+    cached_trace = pd.read_parquet(trace_parquet) if needs_trace else None
+    return BatchRunResult(
+        run_dir=run_dir,
+        manifest=cached_manifest,
+        selected_output=cached_df,
+        trace_metals=cached_trace,
+        from_cache=True,
+    )
+
+
+def run_batch_scenarios(
+    scenarios: Sequence[Stage0Scenario],
+    registry: Registry,
+    reagents: ReagentLibrary,
+    *,
+    results_dir: Path = Path("results"),
+    thermo_dir: Path | None = None,
+    force: bool = False,
+    max_workers: int | None = None,
+    timeout_s: float | None = 120.0,
+    show_progress: bool = True,
+) -> list[BatchRunResult]:
+    """Execute one or more Stage 0 batch scenarios with cache reuse, timeout, and progress bar."""
+    if not scenarios:
+        return []
+
+    results: list[BatchRunResult | None] = [None] * len(scenarios)
+    pending: list[tuple[int, PreparedBatchRun, Path]] = []
+
+    for idx, scenario in enumerate(scenarios):
+        prepared = build_batch_experiment(scenario, registry, reagents, thermo_dir=thermo_dir)
+        run_dir = results_dir / "stage0" / scenario.id / prepared.run_key
+        if not force:
+            cached = _try_load_cached(prepared, run_dir)
+            if cached is not None:
+                results[idx] = cached
+                continue
+        pending.append((idx, prepared, run_dir))
+
+    if pending:
+        jobs = [
+            PhreeqcJob(
+                input_text=prep.input_text,
+                database=prep.database_path,
+                overlay=prep.overlay_path,
+            )
+            for _, prep, _ in pending
+        ]
+        raw_outcomes = run_phreeqc_parallel(
+            jobs,
+            max_workers=max_workers,
+            timeout_s=timeout_s,
+            title="Stage 0 batch",
+            show_progress=show_progress,
+        )
+        for (idx, prep, run_dir), outcome in zip(pending, raw_outcomes, strict=True):
+            if isinstance(outcome, PhreeqcExecutionError):
+                raise outcome
+            results[idx] = _write_batch_outputs(prep, outcome, run_dir)
+
+    return [res for res in results if res is not None]
+
+
+def run_batch_scenario(
+    scenario: Stage0Scenario,
+    registry: Registry,
+    reagents: ReagentLibrary,
+    *,
+    results_dir: Path = Path("results"),
+    thermo_dir: Path | None = None,
+    force: bool = False,
+    timeout_s: float | None = 120.0,
+) -> BatchRunResult:
+    """Execute (or return cached) one Stage 0 batch experiment and write outputs."""
+    return run_batch_scenarios(
+        [scenario],
+        registry,
+        reagents,
+        results_dir=results_dir,
+        thermo_dir=thermo_dir,
+        force=force,
+        max_workers=1,
+        timeout_s=timeout_s,
+        show_progress=False,
+    )[0]

@@ -40,3 +40,8 @@ def pascal_to_bar(pressure_pa: float) -> float:
 def bar_to_pascal(pressure_bar: float) -> float:
     """Convert pressure from bar to Pascals (SI)."""
     return pressure_bar * BAR_PA
+
+
+def cubic_metre_to_litre(volume_m3: float) -> float:
+    """Convert volume from cubic metres (SI) to litres (PHREEQC GAS_PHASE)."""
+    return volume_m3 * 1000.0

@@ -1,0 +1,13 @@
+schema_version: "1"
+id: e02_fly_ash_c_kinetic
+name: "E0.2 kinetic batch example (Class C fly ash)"
+experiment: E0.2
+description: "10-year log-spaced kinetic reaction of 50 um Class C coal fly ash at 150 C, 25 MPa under anoxic rock-buffered brine."
+reagent_id: fly_ash_c
+temperature_k: 423.15
+pressure_pa: pore_pressure_base
+solid_water_ratio: 1.0
+particle_diameter_m: 5.0e-5
+redox: anoxic
+precipitation_model: kinetic
+suppress_dolomite: true

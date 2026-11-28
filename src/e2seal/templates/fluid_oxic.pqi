@@ -1,0 +1,11 @@
+SOLUTION 1 Air-saturated oxic conditioning NaCl brine
+    temp $temp_c
+    pressure $pressure_atm
+    pH 7.0 charge
+    pe 12.0
+    units mol/kgw
+    Na $nacl_molality
+    Cl $nacl_molality
+    O(0) $o_zero_molality
+SAVE solution 1
+END

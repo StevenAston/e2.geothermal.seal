@@ -1,0 +1,12 @@
+schema_version: "1"
+id: e03_bof_slag_thermal_step
+name: "E0.3 retrograde thermal step example (BOF slag)"
+experiment: E0.3
+description: "Equilibrate CO2-charged brine with BOF slag at cooled zone A (104 C), separate fluid, and heat to initial zone A/B boundary (204 C)."
+reagent_id: bof_slag
+temp_a_k: temp_a_cooled
+temp_b_k: temp_a_initial
+pressure_pa: pore_pressure_base
+solid_water_ratio: 1.0
+redox: anoxic
+suppress_dolomite: true

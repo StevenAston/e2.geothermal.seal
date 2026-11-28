@@ -10,19 +10,29 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
+import math
+import multiprocessing
 import os
+import pickle
+import tempfile
+import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import metadata
+from multiprocessing.connection import Connection, wait
+from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import phreeqcrm
 import phreeqcrm._phreeqcrm as _phreeqcrm_ext
+from CoolProp.CoolProp import PropsSI
 from pydantic import BaseModel, ConfigDict
 
-from e2seal.units import kelvin_to_celsius, pascal_to_atm, pascal_to_bar
+from e2seal.progress import progress_bar
+from e2seal.units import cubic_metre_to_litre, kelvin_to_celsius, pascal_to_atm, pascal_to_bar
 
 ENGINE_SCHEMA_VERSION = "2"
 
@@ -35,6 +45,10 @@ _TT_STRING = 4
 
 class PhreeqcExecutionError(RuntimeError):
     """Raised when IPhreeqc fails to load a database or execute an input script."""
+
+
+class PhreeqcTimeoutError(PhreeqcExecutionError):
+    """Raised when a spawned PHREEQC worker exceeds its per-case timeout."""
 
 
 class EngineVersions(BaseModel):
@@ -158,6 +172,25 @@ def pressure_pa_to_phreeqc_atm(pressure_pa: float) -> float:
 def pressure_pa_to_bar(pressure_pa: float) -> float:
     """Convert SI pressure (Pa) to bar at the engine/EOS boundary."""
     return pascal_to_bar(pressure_pa)
+
+
+def volume_m3_to_phreeqc_l(volume_m3: float) -> float:
+    """Convert SI volume (m^3) to PHREEQC volume (L) at the engine boundary."""
+    return cubic_metre_to_litre(volume_m3)
+
+
+def co2_h2o_gas_pressures_atm(temp_k: float, total_pressure_pa: float) -> tuple[float, float]:
+    """Return ``(p_co2_atm, p_h2o_atm)`` partitioning total pressure via IF97 saturation."""
+    if temp_k <= 273.16 or temp_k >= 647.0:
+        raise ValueError(
+            f"temp_k must lie within liquid-vapour saturation range (273.16, 647.0) K, got {temp_k}"
+        )
+    if total_pressure_pa <= 0.0:
+        raise ValueError(f"total_pressure_pa must be > 0 Pa, got {total_pressure_pa}")
+    p_sat_pa = float(PropsSI("P", "T", temp_k, "Q", 1, "IF97::Water"))
+    p_h2o_pa = min(p_sat_pa, 0.8 * total_pressure_pa)
+    p_co2_pa = total_pressure_pa - p_h2o_pa
+    return pressure_pa_to_phreeqc_atm(p_co2_pa), pressure_pa_to_phreeqc_atm(p_h2o_pa)
 
 
 def sha256_file(path: Path) -> str:
@@ -352,6 +385,268 @@ def run_phreeqc_worker(job: PhreeqcJob) -> EngineResult:
         overlay=job.overlay,
         capture_output=job.capture_output,
     )
+
+
+def _phreeqc_pipe_worker(in_conn: Connection, out_conn: Connection) -> None:
+    """Persistent spawned worker processing tiny IPC tokens referencing pickled job files."""
+    while True:
+        try:
+            payload = in_conn.recv()
+        except EOFError:
+            break
+        if payload is None:
+            break
+        idx, job_path_str, res_path_str = payload
+        try:
+            out_conn.send(("started", idx))
+        except (BrokenPipeError, EOFError, OSError):
+            break
+        try:
+            job = pickle.loads(Path(job_path_str).read_bytes())
+            res: EngineResult | PhreeqcExecutionError = run_phreeqc_worker(job)
+        except PhreeqcExecutionError as exc:
+            res = exc
+        except Exception as exc:  # pragma: no cover - defensive conversion
+            res = PhreeqcExecutionError(str(exc))
+        Path(res_path_str).write_bytes(pickle.dumps(res, protocol=pickle.HIGHEST_PROTOCOL))
+        try:
+            out_conn.send(("done", idx))
+        except (BrokenPipeError, EOFError, OSError):
+            break
+
+
+@dataclass
+class _WorkerSlot:
+    proc: BaseProcess
+    in_send: Connection
+    out_recv: Connection
+    job_idx: int
+    dispatched_at: float
+    started_at: float | None = None
+
+
+def _terminate_slot(slot: _WorkerSlot) -> None:
+    for conn in (slot.in_send, slot.out_recv):
+        try:
+            conn.close()
+        except OSError:
+            pass
+    if slot.proc.is_alive():
+        slot.proc.terminate()
+        slot.proc.join(timeout=2.0)
+    if slot.proc.is_alive():
+        slot.proc.kill()
+        slot.proc.join(timeout=2.0)
+
+
+def _close_slot_gracefully(slot: _WorkerSlot) -> None:
+    try:
+        slot.in_send.send(None)
+    except (BrokenPipeError, EOFError, OSError):
+        pass
+    for conn in (slot.in_send, slot.out_recv):
+        try:
+            conn.close()
+        except OSError:
+            pass
+    slot.proc.join(timeout=5.0)
+    if slot.proc.is_alive():
+        slot.proc.terminate()
+        slot.proc.join(timeout=2.0)
+
+
+def run_phreeqc_parallel(
+    jobs: Sequence[PhreeqcJob],
+    *,
+    max_workers: int | None = None,
+    timeout_s: float | None = 120.0,
+    title: str = "PHREEQC runs",
+    show_progress: bool = True,
+) -> list[EngineResult | PhreeqcExecutionError]:
+    """Execute PHREEQC jobs in parallel (capped per AGENTS.md Rule 6) with per-case timeouts.
+
+    Uses dedicated spawned processes managed via pipes rather than ``ProcessPoolExecutor``
+    so stalled C-level ``IPhreeqc.RunString`` calls are terminated immediately upon timeout.
+    """
+    if timeout_s is not None and (not math.isfinite(timeout_s) or timeout_s <= 0.0):
+        raise ValueError(f"timeout_s must be finite and > 0 s, got {timeout_s}")
+
+    n_jobs = len(jobs)
+    if n_jobs == 0:
+        return []
+
+    workers = default_worker_count() if max_workers is None else max(1, int(max_workers))
+    workers = min(workers, n_jobs)
+
+    if workers == 1 and n_jobs == 1 and timeout_s is None:
+        with progress_bar(1, title=title, disable=not show_progress) as advance:
+            try:
+                single: EngineResult | PhreeqcExecutionError = run_phreeqc_worker(jobs[0])
+            except PhreeqcExecutionError as exc:
+                single = exc
+            advance("1/1")
+            return [single]
+
+    ctx = multiprocessing.get_context("spawn")
+    results: list[EngineResult | PhreeqcExecutionError | None] = [None] * n_jobs
+    slots: dict[Connection, _WorkerSlot] = {}
+    next_idx = 0
+    boot_timeout_s = max(30.0, float(timeout_s or 30.0))
+
+    with tempfile.TemporaryDirectory(prefix="e2seal_par_") as ipc_dir_str:
+        ipc_dir = Path(ipc_dir_str)
+        job_paths: list[str] = []
+        res_paths: list[Path] = []
+        for idx, job in enumerate(jobs):
+            jp = ipc_dir / f"job_{idx}.pkl"
+            rp = ipc_dir / f"res_{idx}.pkl"
+            jp.write_bytes(pickle.dumps(job, protocol=pickle.HIGHEST_PROTOCOL))
+            job_paths.append(str(jp))
+            res_paths.append(rp)
+
+        def _spawn_and_dispatch(idx: int) -> None:
+            in_recv, in_send = ctx.Pipe(duplex=False)
+            out_recv, out_send = ctx.Pipe(duplex=False)
+            proc = ctx.Process(target=_phreeqc_pipe_worker, args=(in_recv, out_send))
+            proc.start()
+            in_recv.close()
+            out_send.close()
+            slot = _WorkerSlot(
+                proc=proc,
+                in_send=in_send,
+                out_recv=out_recv,
+                job_idx=idx,
+                dispatched_at=time.monotonic(),
+            )
+            try:
+                in_send.send((idx, job_paths[idx], str(res_paths[idx])))
+            except (BrokenPipeError, EOFError, OSError):
+                pass
+            slots[out_recv] = slot
+
+        try:
+            with progress_bar(n_jobs, title=title, disable=not show_progress) as advance:
+                for _ in range(workers):
+                    _spawn_and_dispatch(next_idx)
+                    next_idx += 1
+
+                completed = 0
+                while slots:
+                    now = time.monotonic()
+                    if timeout_s is not None:
+                        rem_times = [
+                            max(
+                                0.0,
+                                (timeout_s - (now - s.started_at))
+                                if s.started_at is not None
+                                else (boot_timeout_s - (now - s.dispatched_at)),
+                            )
+                            for s in slots.values()
+                        ]
+                        wait_dt = min(0.05, min(rem_times))
+                    else:
+                        wait_dt = 0.05
+
+                    ready = wait(list(slots), timeout=wait_dt)
+                    for conn in ready:
+                        if conn not in slots:
+                            continue
+                        slot = slots[conn]
+                        try:
+                            msg_kind, _ = conn.recv()
+                        except EOFError:
+                            slots.pop(conn)
+                            results[slot.job_idx] = PhreeqcExecutionError(
+                                f"PHREEQC worker exited unexpectedly on job {slot.job_idx} "
+                                f"(exitcode={slot.proc.exitcode})"
+                            )
+                            completed += 1
+                            advance(f"{completed}/{n_jobs}")
+                            _close_slot_gracefully(slot)
+                            if next_idx < n_jobs:
+                                _spawn_and_dispatch(next_idx)
+                                next_idx += 1
+                            continue
+
+                        if msg_kind == "started":
+                            slot.started_at = time.monotonic()
+                            continue
+
+                        slots.pop(conn)
+                        res_file = res_paths[slot.job_idx]
+                        if res_file.is_file():
+                            res: EngineResult | PhreeqcExecutionError = pickle.loads(
+                                res_file.read_bytes()
+                            )
+                        else:  # pragma: no cover - defensive
+                            res = PhreeqcExecutionError(
+                                f"PHREEQC worker finished job {slot.job_idx} without output file"
+                            )
+                        results[slot.job_idx] = res
+                        completed += 1
+                        advance(f"{completed}/{n_jobs}")
+
+                        if next_idx < n_jobs and slot.proc.is_alive():
+                            slot.job_idx = next_idx
+                            slot.dispatched_at = time.monotonic()
+                            slot.started_at = None
+                            try:
+                                slot.in_send.send(
+                                    (next_idx, job_paths[next_idx], str(res_paths[next_idx]))
+                                )
+                                slots[conn] = slot
+                            except (BrokenPipeError, EOFError, OSError):
+                                _terminate_slot(slot)
+                                _spawn_and_dispatch(next_idx)
+                            next_idx += 1
+                        else:
+                            _close_slot_gracefully(slot)
+                            if next_idx < n_jobs:
+                                _spawn_and_dispatch(next_idx)
+                                next_idx += 1
+
+                    now = time.monotonic()
+                    for conn, slot in list(slots.items()):
+                        exec_timed_out = (
+                            timeout_s is not None
+                            and slot.started_at is not None
+                            and (now - slot.started_at) >= timeout_s
+                        )
+                        boot_timed_out = (
+                            slot.started_at is None and (now - slot.dispatched_at) >= boot_timeout_s
+                        )
+                        dead_unexpected = (not slot.proc.is_alive()) and (not conn.poll())
+                        if exec_timed_out or boot_timed_out or dead_unexpected:
+                            slots.pop(conn)
+                            job_idx = slot.job_idx
+                            exitcode = slot.proc.exitcode
+                            _terminate_slot(slot)
+                            if exec_timed_out and timeout_s is not None:
+                                results[job_idx] = PhreeqcTimeoutError(
+                                    f"PHREEQC job {job_idx} exceeded timeout of {timeout_s:.1f} s"
+                                )
+                            elif boot_timed_out:
+                                results[job_idx] = PhreeqcTimeoutError(
+                                    f"PHREEQC worker for job {job_idx} stalled during startup"
+                                )
+                            else:
+                                results[job_idx] = PhreeqcExecutionError(
+                                    f"PHREEQC worker died unexpectedly on job {job_idx} "
+                                    f"(exitcode={exitcode})"
+                                )
+                            completed += 1
+                            advance(f"{completed}/{n_jobs}")
+                            if next_idx < n_jobs:
+                                _spawn_and_dispatch(next_idx)
+                                next_idx += 1
+        finally:
+            for slot in list(slots.values()):
+                _terminate_slot(slot)
+
+    return [
+        res if res is not None else PhreeqcExecutionError(f"Missing result for job {i}")
+        for i, res in enumerate(results)
+    ]
 
 
 def create_phreeqcrm_module(n_grid: int, n_threads: int | None = None) -> phreeqcrm.PhreeqcRM:

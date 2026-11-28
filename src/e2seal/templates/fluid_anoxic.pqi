@@ -1,0 +1,12 @@
+SOLUTION 1 Baseline anoxic NaCl brine before host-rock equilibration
+    temp $temp_c
+    pressure $pressure_atm
+    pH 7.0 charge
+    pe 0.0
+    units mol/kgw
+    Na $nacl_molality
+    Cl $nacl_molality
+EQUILIBRIUM_PHASES 1 Host granitoid Fe(II)/Fe(III) rock buffer
+$host_phases_block
+SAVE solution 1
+END

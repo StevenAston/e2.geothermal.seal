@@ -43,14 +43,14 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.6 — Kinetic rate library
 - **Depends:** T0.4, T0.5
-- **Status:** doing (Codex) — rate library implemented and checked locally at 25 °C and 200 °C; awaiting Windows and Ubuntu CI.
+- **Status:** done — rate-library tests passed at 25 °C and 200 °C on Windows and Ubuntu at `a169b8f`.
 - **Spec:** §6.3
 - **Do:** rate parameters with provenance for every reactive primary phase and for kinetic secondary precipitation of magnesite, quartz, chalcedony and calcite (with a nucleation term, §6.3); generator for PHREEQC RATES and KINETICS blocks; surface-area calculation from particle size.
 - **Done when:** generated rates match hand-calculated values at 25 °C and 200 °C within 1%, and the far-from-equilibrium and near-equilibrium limits behave correctly (tests).
 
 ### T0.7 — Batch experiment builders (E0.1–E0.5)
 - **Depends:** T0.3, T0.5, T0.6
-- **Status:** todo
+- **Status:** done — batch experiment builders (E0.1–E0.5), scenarios, parallel timeout runner with alive-progress, and run manifests implemented and tested.
 - **Spec:** §7.2, §5.5
 - **Do:** builders that turn a scenario YAML into PHREEQC input for each experiment; example scenarios in `scenarios/stage0/`.
 - **Done when:** one run of each experiment completes and writes tables plus `manifest.json` as §5.5 specifies.
