@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "e2seal"
+version = "0.1.0"
+description = "CO2-cured mineral seal simulation between stacked EGS reservoirs"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Steven Aston" }]
+
+[project.scripts]
+e2seal = "e2seal.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/e2seal"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = "3.12.*"
+typer = ">=0.12"
+pydantic = ">=2.7"
+pyyaml = ">=6.0"
+pandas = ">=2.2"
+pyarrow = ">=16.0"
+matplotlib-base = ">=3.9"
+pytest = ">=8.0"
+ruff = ">=0.6"
+
+[tool.pixi.pypi-dependencies]
+e2seal = { path = ".", editable = true }
+
+[tool.pixi.tasks]
+test = "pytest"
+lint = "ruff check ."
+format = "ruff format ."

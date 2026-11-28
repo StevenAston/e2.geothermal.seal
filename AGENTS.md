@@ -7,8 +7,6 @@ Python 3.12 simulation study of a CO₂-cured mineral seal between stacked EGS r
 
 ## Commands
 
-To be confirmed when T0.1 closes; update this section in that task.
-
 - Install: `pixi install`
 - Test: `pixi run test`
 - Lint and format: `pixi run lint` and `pixi run format`
@@ -18,24 +16,36 @@ To be confirmed when T0.1 closes; update this section in that task.
 
 1. Read the `SPEC.md` sections your task cites, and your task in `TASKS.md`, before writing anything.
 2. Take only a task whose dependencies are `done`. Set its status to `doing (<agent/model>)`.
-3. Meet the task's "Done when" condition, run tests and lint, then set status to `review` with a one-line note. Steve moves tasks to `done`.
+3. Meet the task's "Done when" condition and run tests and lint. Then:
+    - **Ordinary task:** set `done` with a one-line note, and carry on to the next unblocked task.
+    - **Checkpoint task** (marked **CHECKPOINT** in `TASKS.md`): set `review`. If the next unblocked task belongs to the **same** checkpoint and depends only on tasks in `done` or in that checkpoint's `review`, continue into it (e.g. T0.3 → T0.4). Otherwise stop. Only Steve sets checkpoint tasks to `done`.
+    - **Exception:** never start T0.11 until Steve has recorded the G0 decision. Results must be judged before the preprint is drafted.
+
+## Git
+
+1. **One branch per checkpoint:** `cp1-foundation` (T0.1–T0.4), `cp2-stage0` (T0.5–T0.10, G0), `cp2b-preprint` (T0.11), `cp3-stage1` (T1.1–T1.7, G1). Create it from the latest `main` when the checkpoint's first task starts.
+2. **Commit per task**, message beginning with the task ID: `T0.2: parameter registry and validator`.
+3. **Push after every commit** so GitHub Actions runs on Windows and Ubuntu. A task is not done until CI passes on its last commit.
+4. **Open a draft pull request** to `main` when the branch is created; mark it ready at the checkpoint. Reason: the pull request is Steve's checkpoint review.
+5. **Never push to `main`, merge, rebase shared history or force-push.** Steve merges.
 4. Put out-of-scope ideas in the **Proposed** section of `TASKS.md`. Do not implement them.
 
 ## Mandatory rules
 
-1. **No bare numeric parameters in code.** Every input goes through the registry (`data/registry/`) with provenance. Exempt: CODATA constants and numerical tolerances. Reason: the preprint must trace every number.
+1. **No bare numeric parameters in code.** Every input goes through the registry (`data/registry/`) with provenance. Exempt: CODATA constants, numerical tolerances, sweep coordinates and numerical controls, which go in pydantic scenario configs instead (SPEC §5.3). Reason: the preprint must trace every physical number without the registry filling up with solver settings.
 2. **Never invent a source.** An unsourced value gets `kind: assumption` and a line in SPEC §11. Reason: fabricated citations sink the project's credibility.
 3. **SI everywhere except inside `e2seal.engine`.** Convert to PHREEQC's units (°C, atm, mol/kgw) only there. Reason: unit slips are the likeliest silent bug.
-4. **Stay inside your task's scope.** Do not edit unrelated files, even to improve them. Reason: Steve reviews each task as a unit.
+4. **Stay inside your task's scope.** Do not edit unrelated files, even to improve them. Reason: each task's diff must be reviewable on its own.
 5. **No new runtime dependency or architecture change without an ADR** in `docs/adr/` that Steve has approved.
 6. **Cap parallelism.** Default workers = `max(1, floor(0.5 × logical CPUs))`. Reason: this runs on Steve's working machine.
-7. **Deterministic runs.** No unseeded randomness; outputs are keyed by input hash.
+7. **Deterministic runs.** No unseeded randomness; outputs are keyed by the run key in SPEC §5.5. Bump the engine/solver schema version whenever a change alters what a run computes.
 8. **Do not commit `results/`.** Commit only `reports/`, docs and small test fixtures.
 9. **Do not change gate thresholds** marked PROPOSED in `SPEC.md` §7.4 and §8.5. Only Steve edits them.
 10. **Write tests from the done condition, not from your implementation.** Separate test authorship is preferred but not mandatory.
 
 ## Conventions
 
+- Create a module in the task that implements and tests it; do not add empty stubs ahead of time.
 - Canadian English in docs and reports; SI units, with Imperial in parentheses only where it helps a reader.
 - Type hints throughout; pydantic for configuration and registry models.
 - Reports are Markdown with PNG and SVG figures; each report ends with a provenance table.
@@ -49,7 +59,9 @@ To be confirmed when T0.1 closes; update this section in that task.
 - **SELECTED_OUTPUT columns** change with the input; parse by header name, never by position.
 - **Windows multiprocessing** uses spawn: worker functions must be top-level and picklable, and each worker loads its own IPhreeqc instance.
 - **IPhreeqc library path** differs between Windows and Linux; resolve it in `e2seal.engine` only.
-- **Equilibrium precipitation overstates sealing**; always report kinetic runs beside equilibrium runs.
+- **Equilibrium precipitation overstates sealing**: magnesite, quartz and chalcedony precipitate kinetically (SPEC §6.3); equilibrium runs are an upper bound only. Never use a fixed saturation-index offset to stand in for nucleation.
+- **Stock databases may treat CO₂ as an ideal gas** at high pressure: check Peng–Robinson constants and `-Vm` data before trusting any run above 10 MPa (SPEC §6.1).
+- **Stage 1 chemistry is stateful in PhreeqcRM**: never rebuild solution or kinetic state from text between time steps.
 - **Dolomite** is kinetically inhibited at these temperatures; it is suppressed by default (SPEC §6.3).
 
 ## Related documentation
