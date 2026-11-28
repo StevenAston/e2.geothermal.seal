@@ -252,6 +252,20 @@ def _read_selected_outputs(lib: ctypes.CDLL, instance_id: int) -> dict[int, pd.D
     return tables
 
 
+def _combine_database_and_overlay(db_bytes: bytes, overlay_bytes: bytes) -> bytes:
+    """Append an overlay after stripping trailing END and comment lines."""
+    lines = db_bytes.splitlines()
+    while lines:
+        stripped = lines[-1].strip()
+        code_part = stripped.split(b"#", 1)[0].strip().rstrip(b";")
+        if not code_part or code_part.upper() == b"END":
+            lines.pop()
+            continue
+        break
+    base_clean = b"\n".join(lines) + b"\n"
+    return base_clean + overlay_bytes + b"\n"
+
+
 def run_phreeqc(
     input_text: str,
     database: Path,
@@ -273,7 +287,7 @@ def run_phreeqc(
         overlay_bytes = overlay.read_bytes()
         overlay_sha = hashlib.sha256(overlay_bytes).hexdigest()
         overlay_name = overlay.name
-        combined_db_bytes = db_bytes + b"\n" + overlay_bytes
+        combined_db_bytes = _combine_database_and_overlay(db_bytes, overlay_bytes)
     else:
         combined_db_bytes = db_bytes
 

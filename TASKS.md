@@ -29,7 +29,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.4 — Validate and choose the thermodynamic database (ADR 0002) — CHECKPOINT 1
 - **Depends:** T0.2, T0.3
-- **Status:** todo
+- **Status:** review — database benchmarks complete; docs/validation/t04.md and ADR 0002 ready for review.
 - **Spec:** §6.1, §6.2, §11 Q1
 - **Do:** check each candidate (`phreeqc.dat`, `llnl.dat`, Thermoddem) for Peng–Robinson constants on CO₂(g)/H₂O(g) and `-Vm` data; build any needed overlay in `data/thermo/` (§6.1) with provenance; compare all candidates and overlays against Duan & Sun (2003) CO₂ solubility (100–250 °C; 10, 20, 35 MPa; 0 and 1 mol/kg NaCl) and Plummer & Busenberg (1982) calcite solubility (to 90 °C). Write `docs/validation/t04.md` and ADR 0002.
 - **Done when:** deviations are tabulated for every grid point; ADR 0002 records the chosen database and the pressure range it can be trusted over; Steve approves it.

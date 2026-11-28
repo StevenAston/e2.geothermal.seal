@@ -198,16 +198,24 @@ END
 
 def test_overlay_and_error_handling(tmp_path: Path) -> None:
     db_path = resolve_thermo_database("phreeqc.dat")
+    base_with_end = tmp_path / "base_with_end.dat"
+    base_with_end.write_bytes(db_path.read_bytes() + b"\nEND\n")
+
     overlay_path = tmp_path / "overlay.dat"
-    overlay_path.write_text("# No-op overlay comment\n", encoding="utf-8")
+    overlay_path.write_text(
+        "PHASES\nOverlayTestPhase\n    CaCO3 = Ca+2 + CO3-2\n    -log_k -8.48\nEND\n",
+        encoding="utf-8",
+    )
 
     res = run_phreeqc(
-        "SOLUTION 1\n temp 25\nSELECTED_OUTPUT 1\n -reset false\n -pH true\nEND\n",
-        db_path,
+        "SOLUTION 1\n temp 25\n pH 7 charge\nEQUILIBRIUM_PHASES 1\n OverlayTestPhase 0.0 1.0\n"
+        "SELECTED_OUTPUT 1\n -reset false\n -pH true\n -si OverlayTestPhase\nEND\n",
+        base_with_end,
         overlay=overlay_path,
     )
     assert res.versions.overlay_name == "overlay.dat"
     assert res.versions.overlay_sha256 is not None
+    assert float(res.table["si_OverlayTestPhase"].iloc[-1]) == pytest.approx(0.0, abs=1e-6)
 
     with pytest.raises(PhreeqcExecutionError, match="Phase not found"):
         run_phreeqc(
