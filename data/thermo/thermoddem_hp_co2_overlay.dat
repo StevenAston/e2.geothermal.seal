@@ -1,0 +1,132 @@
+# High-pressure CO2 and molar-volume (-Vm) overlay for PHREEQC_ThermoddemV1.10_15Dec2020.dat
+#
+# Provenance (SPEC §6.1, T0.4):
+# - Base database: Blanc et al. (2012) [blanc2012], Thermoddem V1.10 (2020-12-15)
+# - Pressure dependence (-use_phreeqc_dha_dhb True, ion -Vm, (CO2)2 dimer):
+#   Appelo, Parkhurst & Post (2014) [appelo2014], Geochim. Cosmochim. Acta 125, 49-67
+# - Peng-Robinson critical constants (CO2(g), H2O(g)) & CO2/HCO3-/CO3-2 -Vm:
+#   Neveu, Desch & Castillo-Rogez (2017) [neveu2017], Geochim. Cosmochim. Acta 212, 324-371 (core10.dat)
+# - Mineral -Vm values (Calcite, Quartz(alpha), Chalcedony) & H4SiO4 -Vm:
+#   Parkhurst & Appelo (2013) [parkhurst2013], phreeqc.dat; Magnesite Vm from Robie & Hemingway (1995) / Helgeson et al. (1978)
+
+LLNL_AQUEOUS_MODEL_PARAMETERS
+    -use_phreeqc_dha_dhb True
+
+SOLUTION_SPECIES
+1.000Na+ = Na+
+    -llnl_gamma 4.2
+    log_k     0.000
+    -Vm       2.28 -4.38 -4.1 -0.586 0.09 4 0.3 52 -3.33e-3 0.566 # appelo2014
+
+1.000K+ = K+
+    -llnl_gamma 3.0
+    log_k     0.000
+    -Vm       3.322 -1.473 6.534 -2.712 9.06e-2 3.5 0 29.7 0 1 # appelo2014
+
+1.000Ca+2 = Ca+2
+    -llnl_gamma 6.0
+    log_k     0.000
+    -Vm       -0.3456 -7.252 6.149 -2.479 1.239 5 1.60 -57.1 -6.12e-3 1 # appelo2014
+
+1.000Mg+2 = Mg+2
+    -llnl_gamma 6.5
+    log_k     0.000
+    -Vm       -1.410 -8.6 11.13 -2.39 1.332 5.5 1.29 -32.9 -5.86e-3 1 # appelo2014
+
+1.000Cl- = Cl-
+    -llnl_gamma 3.0
+    log_k     0.000
+    -Vm       4.465 4.801 4.325 -2.847 1.748 0 -0.331 20.16 0 1 # appelo2014
+
+1.000H4SiO4 = H4SiO4
+    -llnl_gamma 3.4
+    log_k     0.000
+    -Vm       10.5 1.7 20 -2.7 0.1291 # parkhurst2013 / phreeqc.dat
+
+1.000HCO3- = HCO3-
+    -llnl_gamma 4.2
+    log_k     0.000
+    -Vm       7.5621 1.1505 1.2346 -2.8266 1.27330 0 0 0 0 0 # neveu2017
+
+1.000HCO3- = CO3-2 + 1.000H+
+    -llnl_gamma 4.5
+    log_k   -10.327
+    delta_h  14.700
+    -analytic -7.7058011E+2  -1.2433467E-1  4.2038591E+4  2.7739354E+2  -2.6727243E+6
+    -Vm       2.8524 -3.9844 6.4142 -2.6143 3.39140 # neveu2017
+
+1.000H2O = OH- + 1.000H+
+    -llnl_gamma 3.5
+    log_k   -14.002
+    delta_h  55.815
+    -analytic -7.0195411E+2  -1.1273948E-1  3.6168089E+4  2.5360011E+2  -2.423262E+6
+    -Vm       -9.66 28.5 80.0 -22.9 1.89 0 1.09 0 0 1 # appelo2014
+
+1.000HCO3- + 1.000H+ = CO2 + 1.000H2O
+    -CO2_llnl_gamma
+    log_k     6.354
+    delta_h  -9.160
+    -analytic 6.8216082E+2  1.1432034E-1  -3.8165149E+4  -2.4658624E+2  2.5136382E+6
+    -Vm       6.2466 7.4711 2.8136 -3.0879 -0.1934 # neveu2017 / core10.dat
+
+2 CO2 = (CO2)2
+    -CO2_llnl_gamma
+    -log_k -1.78
+    -delta_h 37.4
+    -analytical_expression 27.623 -3.834e-2 -5361 # appelo2014 / phreeqc.dat
+    -Vm 12.4932 14.9422 5.6272 -6.1758 -0.3868 # 2 * Vm(CO2) per appelo2014 / neveu2017
+
+PHASES
+CO2(g)
+    CO2 + 1.000H2O = 1.000HCO3- + 1.000H+
+    log_k    -7.821
+    delta_h  -10.590
+    -analytic -5.7507055E+2  -9.3141147E-2  3.1611113E+4  2.061746E+2  -1.8818659E+6
+    -T_c 304.25 # neveu2017 / core10.dat
+    -P_c 72.83  # neveu2017 / core10.dat
+    -Omega 0.225 # neveu2017 / core10.dat
+
+H2O(g)
+    H2O = 1.000H2O
+    log_k     1.506
+    delta_h  -44.004
+    -analytic -2.3213898E+1  -4.7007593E-4  3.0569287E+3  5.9253123E+0  -4.8803037E+3
+    -T_c 647.3   # neveu2017 / core10.dat
+    -P_c 218.31  # neveu2017 / core10.dat
+    -Omega 0.344 # neveu2017 / core10.dat
+
+Calcite
+    CaCO3 + 1.000H+ = 1.000HCO3- + 1.000Ca+2
+    log_k     1.847
+    delta_h  -25.325
+    -analytic -8.5009769E+2  -1.3947083E-1  4.6880816E+4  3.0964755E+2  -2.6591399E+6
+    -Vm 36.9 cm3/mol # parkhurst2013 / phreeqc.dat
+
+Magnesite(Natur)
+    MgCO3 + 1.000H+ = 1.000HCO3- + 1.000Mg+2
+    log_k     1.415
+    delta_h  -38.990
+    -analytic -9.327102E+2  -1.4911589E-1  5.208943E+4  3.380952E+2  -2.9085567E+6
+    -Vm 28.02 cm3/mol # Helgeson et al. (1978) / Robie & Hemingway (1995)
+
+Magnesite(Synth)
+    MgCO3 + 1.000H+ = 1.000HCO3- + 1.000Mg+2
+    log_k     2.227
+    delta_h  -43.630
+    -analytic -9.3271072E+2  -1.4911589E-1  5.2331793E+4  3.380952E+2  -2.9085567E+6
+    -Vm 28.02 cm3/mol # Helgeson et al. (1978) / Robie & Hemingway (1995)
+
+Quartz(alpha)
+    SiO2 + 2.000H2O = 1.000H4SiO4
+    log_k    -3.734
+    delta_h  23.499
+    -analytic -3.5374911E+2  -4.1888083E-2  2.18041E+4  1.2419287E+2  -1.5942862E+6
+    -Vm 22.67 cm3/mol # parkhurst2013 / phreeqc.dat
+
+Chalcedony
+    SiO2 + 2.000H2O = 1.000H4SiO4
+    log_k    -3.450
+    delta_h  21.907
+    -analytic -3.5123163E+2  -4.1614757E-2  2.1730112E+4  1.2331201E+2  -1.5842401E+6
+    -Vm 23.1 cm3/mol # parkhurst2013 / phreeqc.dat
+END

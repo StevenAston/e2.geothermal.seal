@@ -22,14 +22,14 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.3 — Choose the PHREEQC binding (ADR 0001) and water-property package (ADR 0003); build the engine adapter — CHECKPOINT 1
 - **Depends:** T0.1
-- **Status:** todo
+- **Status:** review — IPhreeqc/PhreeqcRM engine adapter implemented; ADRs 0001 and 0003 ready for review.
 - **Spec:** §5.1, §5.2
 - **Do:** check conda-forge and PyPI availability of IPhreeqc bindings and `phreeqcrm` on `win-64` and `linux-64`; evaluate against the §5.1 criteria; write ADR 0001; choose the IAPWS-IF97 package for stage 1 and write ADR 0003; implement the IPhreeqc side of `e2seal.engine` (run input text, return tables parsed by header, record versions). The PhreeqcRM adapter is built in T1.4, but ADR 0001 must confirm it installs and imports on both platforms.
 - **Done when:** Steve approves ADRs 0001 and 0003; a smoke test (calcite saturation index in pure water at 25 °C) passes on Windows and Linux and matches PHREEQC's own output to 1e-6; two worker processes run at once without interfering.
 
 ### T0.4 — Validate and choose the thermodynamic database (ADR 0002) — CHECKPOINT 1
 - **Depends:** T0.2, T0.3
-- **Status:** todo
+- **Status:** review — database benchmarks complete; docs/validation/t04.md and ADR 0002 ready for review.
 - **Spec:** §6.1, §6.2, §11 Q1
 - **Do:** check each candidate (`phreeqc.dat`, `llnl.dat`, Thermoddem) for Peng–Robinson constants on CO₂(g)/H₂O(g) and `-Vm` data; build any needed overlay in `data/thermo/` (§6.1) with provenance; compare all candidates and overlays against Duan & Sun (2003) CO₂ solubility (100–250 °C; 10, 20, 35 MPa; 0 and 1 mol/kg NaCl) and Plummer & Busenberg (1982) calcite solubility (to 90 °C). Write `docs/validation/t04.md` and ADR 0002.
 - **Done when:** deviations are tabulated for every grid point; ADR 0002 records the chosen database and the pressure range it can be trusted over; Steve approves it.

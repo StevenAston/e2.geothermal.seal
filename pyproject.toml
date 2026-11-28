@@ -43,6 +43,8 @@ pyarrow = ">=16.0"
 matplotlib-base = ">=3.9"
 pytest = ">=8.0"
 ruff = ">=0.6"
+phreeqcrm = ">=0.0.20,<0.0.21"
+coolprop = ">=8.0.0,<9"
 
 [tool.pixi.pypi-dependencies]
 e2seal = { path = ".", editable = true }

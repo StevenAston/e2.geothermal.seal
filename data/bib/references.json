@@ -164,5 +164,40 @@
       { "literal": "Fervo Energy" }
     ],
     "URL": "https://www.barchart.com/story/news/3193818/fervo-energy-learning-curve-continues-on-3rd-generation-well-design-boosting-drilling-rates-by-143-since-its-first-cape-station-well"
+  },
+  {
+    "id": "blanc2012",
+    "type": "article-journal",
+    "title": "Thermoddem: A geochemical database focused on low temperature water/rock interactions and waste materials",
+    "author": [
+      { "family": "Blanc", "given": "P." },
+      { "family": "Lassin", "given": "A." },
+      { "family": "Piantone", "given": "P." },
+      { "family": "Azaroual", "given": "M." },
+      { "family": "Jacquemet", "given": "N." },
+      { "family": "Fabbri", "given": "A." },
+      { "family": "Gaucher", "given": "E. C." }
+    ],
+    "issued": { "date-parts": [[2012]] },
+    "container-title": "Applied Geochemistry",
+    "volume": "27",
+    "issue": "10",
+    "page": "2107-2116",
+    "DOI": "10.1016/j.apgeochem.2012.06.002"
+  },
+  {
+    "id": "neveu2017",
+    "type": "article-journal",
+    "title": "Aqueous geochemistry in icy world interiors: Equilibrium fluid, rock, and gas compositions, and fate of antifreezes and radionuclides",
+    "author": [
+      { "family": "Neveu", "given": "M." },
+      { "family": "Desch", "given": "S. J." },
+      { "family": "Castillo-Rogez", "given": "J. C." }
+    ],
+    "issued": { "date-parts": [[2017]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "212",
+    "page": "324-371",
+    "DOI": "10.1016/j.gca.2017.06.023"
   }
 ]
