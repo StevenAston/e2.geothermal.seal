@@ -57,7 +57,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.8 — Stage 0 metrics
 - **Depends:** T0.7
-- **Status:** todo
+- **Status:** done — Stage 0 solid-volume, CO2 mineralisation, E0.3/E0.4 precipitated volume, pH, and trace-metal metrics implemented and tested.
 - **Spec:** §7.3
 - **Do:** net solid-volume change, CO₂ mineralised, pH, trace-metal concentrations, and E0.3 and E0.4 precipitated volumes.
 - **Done when:** tests against hand-calculated cases pass, including full forsterite → magnesite + silica conversion (volume ratio from molar volumes) and CO₂ uptake stoichiometry.

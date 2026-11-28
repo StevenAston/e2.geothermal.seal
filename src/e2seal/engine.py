@@ -32,7 +32,13 @@ from CoolProp.CoolProp import PropsSI
 from pydantic import BaseModel, ConfigDict
 
 from e2seal.progress import progress_bar
-from e2seal.units import cubic_metre_to_litre, kelvin_to_celsius, pascal_to_atm, pascal_to_bar
+from e2seal.units import (
+    celsius_to_kelvin,
+    cubic_metre_to_litre,
+    kelvin_to_celsius,
+    pascal_to_atm,
+    pascal_to_bar,
+)
 
 ENGINE_SCHEMA_VERSION = "2"
 
@@ -162,6 +168,11 @@ def default_worker_count() -> int:
 def temp_k_to_phreeqc_c(temp_k: float) -> float:
     """Convert SI temperature (K) to PHREEQC temperature (°C) at the engine boundary."""
     return kelvin_to_celsius(temp_k)
+
+
+def phreeqc_c_to_temp_k(temp_c: float) -> float:
+    """Convert PHREEQC temperature (°C) back to SI temperature (K) at the engine boundary."""
+    return celsius_to_kelvin(temp_c)
 
 
 def pressure_pa_to_phreeqc_atm(pressure_pa: float) -> float:
