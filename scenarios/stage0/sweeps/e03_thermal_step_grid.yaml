@@ -1,0 +1,29 @@
+schema_version: "1"
+id: e03_thermal_step_grid
+name: "E0.3 Stage 0 retrograde thermal-step sweep grid"
+experiment: E0.3
+description: "SPEC §7.2 thermal-step sweep across 7 reagents x 3 T_A values x 3 T_B values at 25 MPa (63 runs)."
+reagent_ids:
+  - basalt
+  - olivine
+  - bof_slag
+  - bayer_red_mud
+  - fly_ash_f
+  - fly_ash_c
+  - lime
+temp_a_k_list:
+  - 363.15
+  - temp_a_cooled
+  - 393.15
+temp_b_k_list:
+  - 453.15
+  - temp_a_initial
+  - temp_b_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+redox_modes:
+  - anoxic
+suppress_dolomite_options:
+  - true

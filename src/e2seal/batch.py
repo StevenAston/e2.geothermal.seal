@@ -515,6 +515,7 @@ def build_batch_experiment(
     reagents: ReagentLibrary,
     *,
     thermo_dir: Path | None = None,
+    precomputed_db_hashes: tuple[Path, Path | None, str, str | None] | None = None,
 ) -> PreparedBatchRun:
     """Render a deterministic PHREEQC batch input script and compute its SPEC §5.5 run key."""
     eff_reg = _effective_registry(registry, scenario.registry_overrides)
@@ -525,14 +526,17 @@ def build_batch_experiment(
         raise BatchScenarioError(f"Unknown reagent_id '{scenario.reagent_id}' in scenario")
     reagent = reagents.get(scenario.reagent_id)
 
-    db_path = resolve_thermo_database(scenario.database, thermo_dir=thermo_dir)
-    ov_path = (
-        resolve_thermo_database(scenario.overlay, thermo_dir=thermo_dir)
-        if scenario.overlay is not None
-        else None
-    )
-    db_sha = sha256_file(db_path)
-    ov_sha = sha256_file(ov_path) if ov_path is not None else None
+    if precomputed_db_hashes is not None:
+        db_path, ov_path, db_sha, ov_sha = precomputed_db_hashes
+    else:
+        db_path = resolve_thermo_database(scenario.database, thermo_dir=thermo_dir)
+        ov_path = (
+            resolve_thermo_database(scenario.overlay, thermo_dir=thermo_dir)
+            if scenario.overlay is not None
+            else None
+        )
+        db_sha = sha256_file(db_path)
+        ov_sha = sha256_file(ov_path) if ov_path is not None else None
 
     pressure_pa = _resolve_scalar_or_ref(
         scenario.pressure_pa, "Pa", eff_reg, used_ids, "pressure_pa"

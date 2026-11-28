@@ -64,7 +64,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.9 — Sweep runner
 - **Depends:** T0.7
-- **Status:** todo
+- **Status:** done — scenario expansion, capped parallel sweep runner, input-hash caching, and Stage 0 sweep grids implemented and tested.
 - **Spec:** §5.5
 - **Do:** scenario expansion, capped process pool, result caching by input hash.
 - **Done when:** a 20-run sweep uses at most half the logical CPUs by default; a rerun makes zero PHREEQC calls; results are identical with 1 worker and with N workers.
