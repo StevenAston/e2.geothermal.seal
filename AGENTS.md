@@ -50,6 +50,8 @@ Python 3.12 simulation study of a CO₂-cured mineral seal between stacked EGS r
 - Type hints throughout; pydantic for configuration and registry models.
 - Reports are Markdown with PNG and SVG figures; each report ends with a provenance table.
 - PHREEQC input is generated from templates in `src/e2seal/templates/`; never hand-edit generated input.
+- Run multi-case PHREEQC diagnostic probes in parallel via `e2seal.engine.run_phreeqc_parallel` (capped at `max(1, floor(0.5 × logical CPUs))`) with a per-case `timeout_s`, so a stiff CVODE case fails fast instead of blocking subsequent cases.
+- Use `e2seal.progress.progress_bar` (`alive-progress` → `progiter` → `tqdm` fallback order; see `docs/adr/0004-progress-reporting.md`) for progress indication on multi-case and sweep runs.
 
 ## Known pitfalls
 
