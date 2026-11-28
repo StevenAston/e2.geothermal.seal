@@ -28,6 +28,7 @@ from e2seal.batch import (
     build_batch_experiment,
 )
 from e2seal.engine import (
+    EngineResult,
     PhreeqcExecutionError,
     PhreeqcJob,
     default_worker_count,
@@ -479,6 +480,7 @@ def run_stage0_sweep(
     """Execute a Stage 0 parameter sweep with capped workers, caching, and summary outputs."""
     effective_workers = default_worker_count() if max_workers is None else max(1, int(max_workers))
     prepared_list = validate_stage0_sweep(sweep, registry, reagents, thermo_dir=thermo_dir)
+    git_state = _git_state()
 
     cached_count = 0
     executed_count = 0
@@ -497,6 +499,13 @@ def run_stage0_sweep(
 
     failures: list[SweepFailureRecord] = []
     if pending:
+
+        def save_completed(job_index: int, result: EngineResult) -> None:
+            scenario_index, prepared, run_dir = pending[job_index]
+            run_slots[scenario_index] = _write_batch_outputs(
+                prepared, result, run_dir, git_state=git_state
+            )
+
         jobs = [
             PhreeqcJob(
                 input_text=prep.input_text,
@@ -511,9 +520,10 @@ def run_stage0_sweep(
             timeout_s=timeout_s,
             title=f"Sweep {sweep.id}",
             show_progress=show_progress,
+            on_success=save_completed,
         )
         executed_count = len(pending)
-        for (idx, prep, run_dir), outcome in zip(pending, outcomes, strict=True):
+        for (idx, prep, _), outcome in zip(pending, outcomes, strict=True):
             if isinstance(outcome, PhreeqcExecutionError):
                 if not allow_failures:
                     raise outcome
@@ -526,8 +536,6 @@ def run_stage0_sweep(
                         message=str(outcome),
                     )
                 )
-                continue
-            run_slots[idx] = _write_batch_outputs(prep, outcome, run_dir)
 
     runs_list: list[BatchRunResult] = []
     metrics_list: list[BatchMetricsResult] = []
@@ -552,7 +560,7 @@ def run_stage0_sweep(
     summary_df.to_parquet(summary_parquet, index=False)
     summary_df.to_csv(summary_csv, index=False)
 
-    git_commit, git_dirty = _git_state()
+    git_commit, git_dirty = git_state
     manifest = SweepManifest(
         sweep_id=sweep.id,
         sweep_name=sweep.name,

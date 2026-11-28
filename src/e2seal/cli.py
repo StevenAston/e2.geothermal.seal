@@ -18,6 +18,7 @@ from e2seal.batch import (
 from e2seal.engine import PhreeqcExecutionError, resolve_thermo_database
 from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import RegistryValidationError, load_and_validate
+from e2seal.report import render_stage0
 from e2seal.sweep import BatchSweepError, load_stage0_sweep, run_stage0_sweep, validate_stage0_sweep
 
 DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
@@ -34,6 +35,12 @@ batch_app = typer.Typer(
     help="Stage 0 batch geochemistry experiments (E0.1-E0.5).",
 )
 app.add_typer(batch_app, name="batch")
+report_app = typer.Typer(
+    name="report",
+    no_args_is_help=True,
+    help="Generate evaluation reports and figures from completed simulation sweeps.",
+)
+app.add_typer(report_app, name="report")
 
 
 def _version_callback(value: bool) -> None:
@@ -373,3 +380,47 @@ def batch_sweep(
             f"executed={m.executed_count}, cached={m.cached_count}, failed={m.failed_count}, "
             f"workers={m.effective_workers} | dir={res.sweep_dir}"
         )
+
+
+@report_app.command("stage0")
+def report_stage0(
+    results_dir: Annotated[
+        Path,
+        typer.Option(
+            "--results-dir", help="Input root directory containing Stage 0 sweep outputs."
+        ),
+    ] = Path("results"),
+    reports_dir: Annotated[
+        Path,
+        typer.Option("--reports-dir", help="Output directory for stage0.md, figures, and indices."),
+    ] = Path("reports"),
+    registry_dir: Annotated[
+        Path,
+        typer.Option("--registry-dir", help="Directory containing parameter registry YAML files."),
+    ] = Path("data/registry"),
+    bib: Annotated[
+        Path,
+        typer.Option("--bib", help="Path to CSL-JSON bibliography file."),
+    ] = Path("data/bib/references.json"),
+    reagents_dir: Annotated[
+        Path,
+        typer.Option("--reagents-dir", help="Directory containing reagent YAML specifications."),
+    ] = Path("data/reagents"),
+) -> None:
+    """Evaluate Gate 0, render Stage 0 PNG/SVG figures, and build reports/stage0.md."""
+    try:
+        res = render_stage0(
+            results_dir,
+            reports_dir,
+            registry_dir=registry_dir,
+            bib_path=bib,
+            reagents_dir=reagents_dir,
+        )
+    except (RegistryValidationError, BatchSweepError, FileNotFoundError, ValueError) as exc:
+        typer.echo(f"Report generation failed:\n{exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(
+        f"Stage 0 report generated: {res.report_path} | Gate 0: {res.gate0.verdict} "
+        f"| Figures: {len(res.figure_paths)} | Manifest index: {res.manifests_json_path}"
+    )
