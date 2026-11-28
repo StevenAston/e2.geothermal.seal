@@ -1,0 +1,5 @@
+INCREMENTAL_REACTIONS true
+KINETICS $cell
+$reactants
+    -cvode true
+    -steps $durations seconds

@@ -43,7 +43,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.6 — Kinetic rate library
 - **Depends:** T0.4, T0.5
-- **Status:** todo
+- **Status:** doing (Codex) — rate library implemented and checked locally at 25 °C and 200 °C; awaiting Windows and Ubuntu CI.
 - **Spec:** §6.3
 - **Do:** rate parameters with provenance for every reactive primary phase and for kinetic secondary precipitation of magnesite, quartz, chalcedony and calcite (with a nucleation term, §6.3); generator for PHREEQC RATES and KINETICS blocks; surface-area calculation from particle size.
 - **Done when:** generated rates match hand-calculated values at 25 °C and 200 °C within 1%, and the far-from-equilibrium and near-equilibrium limits behave correctly (tests).

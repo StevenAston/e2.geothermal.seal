@@ -15,6 +15,69 @@
     "URL": "https://pubs.usgs.gov/tm/06/a43/"
   },
   {
+    "id": "weiss2025",
+    "type": "article-journal",
+    "title": "Implementation Pitfalls for carbonate mineral dissolution — A technical note",
+    "author": [
+      { "family": "Weiss", "given": "Fiona J." }, { "family": "Keim", "given": "Leon" },
+      { "family": "Wendel", "given": "Kai" }, { "family": "Class", "given": "Holger" }
+    ],
+    "issued": { "date-parts": [[2025]] },
+    "container-title": "Applied Geochemistry",
+    "DOI": "10.1016/j.apgeochem.2025.106611"
+  },
+  {
+    "id": "nicoleau2013",
+    "type": "article-journal",
+    "title": "The di- and tricalcium silicate dissolutions",
+    "author": [
+      { "family": "Nicoleau", "given": "L." }, { "family": "Nonat", "given": "A." },
+      { "family": "Perrey", "given": "D." }
+    ],
+    "issued": { "date-parts": [[2013]] },
+    "container-title": "Cement and Concrete Research",
+    "page": "14-30",
+    "DOI": "10.1016/j.cemconres.2013.01.017"
+  },
+  {
+    "id": "feng2014",
+    "type": "article-journal",
+    "title": "A model of phase stability, microstructure and properties during leaching of portland cement binders",
+    "author": [
+      { "family": "Feng", "given": "Pan" }, { "family": "Miao", "given": "Changwen" },
+      { "family": "Bullard", "given": "Jeffrey W." }
+    ],
+    "issued": { "date-parts": [[2014]] },
+    "container-title": "Cement and Concrete Composites",
+    "DOI": "10.1016/j.cemconcomp.2014.01.006"
+  },
+  {
+    "id": "saldi2009",
+    "type": "article-journal",
+    "title": "Magnesite growth rates as a function of temperature and saturation state",
+    "author": [
+      { "family": "Saldi", "given": "Giuseppe D." }, { "family": "Jordan", "given": "Guntram" },
+      { "family": "Schott", "given": "Jacques" }, { "family": "Oelkers", "given": "Eric H." }
+    ],
+    "issued": { "date-parts": [[2009]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "DOI": "10.1016/j.gca.2009.06.035"
+  },
+  {
+    "id": "saldi2012",
+    "type": "article-journal",
+    "title": "An experimental study of magnesite precipitation rates at neutral to alkaline conditions and 100–200 °C as a function of pH, aqueous solution composition and chemical affinity",
+    "author": [
+      { "family": "Saldi", "given": "Giuseppe D." }, { "family": "Schott", "given": "Jacques" },
+      { "family": "Pokrovsky", "given": "Oleg S." }, { "family": "Gautier", "given": "Quentin" },
+      { "family": "Oelkers", "given": "Eric H." }
+    ],
+    "issued": { "date-parts": [[2012]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "page": "93-109",
+    "DOI": "10.1016/j.gca.2011.12.005"
+  },
+  {
     "id": "palandri2004",
     "type": "report",
     "title": "A compilation of rate parameters of water-mineral interaction kinetics for application to geochemical modeling",

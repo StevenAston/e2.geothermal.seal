@@ -269,6 +269,8 @@ All gate thresholds in §7.4 and §8.5 are proposals. Agents must not change the
 3. Molar volumes and rate laws for slag and fly-ash glasses: which surrogates are defensible?
 4. Natural vertical Darcy flux between A and B after depletion: what range is physically plausible?
 5. Baseline reagent trace-metal assays (`As`, `Se`, and representative `Cr`, `V`, `Ni` where published studies quote ranges or uncertified information values; marked `kind: assumption` in `data/reagents/*.yaml` until supplier assays are supplied).
+6. Which dissolution rates and reactive areas apply to the actual powders? T0.6 assigns analogues to hedenbergite, C3FH6, periclase, wüstite, akermanite, boehmite, gehlenite, sillimanite, mullite, annite and residual caustic. The larnite, lime and portlandite temperature extrapolations, smooth-grain roughness, baseline affinity exponents and low-Al basalt-glass plateau need experimental constraints. See [kinetic assumptions and sources](docs/kinetics.md).
+7. What induction times and new crystal sizes apply to calcite, magnesite, quartz and chalcedony in these brines? Each phase has an uncalibrated nucleation prefactor and barrier. A fixed effective crystallite diameter relates new mass to growth area. The calcite affinity approximation, magnesite growth-temperature transfer and application of laboratory rates at reservoir pressure also require validation. These assumptions can affect the time to reach Gate 0.
 
 ## 12. Key references (verify each before adding to the bibliography)
 

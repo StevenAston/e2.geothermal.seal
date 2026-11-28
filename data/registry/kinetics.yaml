@@ -1,0 +1,1110 @@
+# SI kinetic parameters. k25 is per mole of formula units, per m² and per second.
+# Values labelled as analogues can be varied without changing the measured mineral.
+parameters:
+  - id: kin.reference_temperature
+    value: 298.15
+    unit: "K"
+    kind: sourced
+    source: {key: palandri2004, locator: "Equation 6, reference temperature"}
+  - id: kin.roughness
+    value: 1
+    unit: "1"
+    kind: assumption
+    notes: "Smooth spherical grains as the baseline. Effective reactive area has not been measured on the project powders."
+  - id: kin.affinity_p
+    value: 1
+    unit: "1"
+    kind: assumption
+    notes: "First-order saturation ratio for dissolution where phase-specific data are absent at the study conditions."
+  - id: kin.affinity_q
+    value: 1
+    unit: "1"
+    kind: assumption
+    notes: "Linear outer affinity exponent for dissolution across the study grid."
+  - id: kin.calcite.affinity_p
+    value: 0.6666666666667
+    unit: "1"
+    kind: sourced
+    source: {key: parkhurst2013, locator: "RATES, calcite example, line 120"}
+    notes: "Applied to the Table 33 forward flux as an approximate reversible calcite law."
+  - id: kin.magnesite.affinity_p
+    value: 4
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Section 3.8, chemical affinity parameters for magnesite dissolution at 25 °C"}
+    notes: "Temperature transfer is a modelling assumption."
+
+  # anorthite
+  - id: kin.anorthite.acid.k25
+    value: 0.0003162277660168
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, anorthite (acid)"}
+    notes: "10^(-3.50) from the tabulated log10 k."
+  - id: kin.anorthite.acid.ea
+    value: 16600
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, anorthite (acid)"}
+  - id: kin.anorthite.acid.order
+    value: 1.411
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 13, anorthite (acid)"}
+  - id: kin.anorthite.neutral.k25
+    value: 7.585775750292e-10
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, anorthite (neutral)"}
+    notes: "10^(-9.12) from the tabulated log10 k."
+  - id: kin.anorthite.neutral.ea
+    value: 17800
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, anorthite (neutral)"}
+
+  # albite
+  - id: kin.albite.acid.k25
+    value: 6.918309709189e-11
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, albite (acid)"}
+    notes: "10^(-10.16) from the tabulated log10 k."
+  - id: kin.albite.acid.ea
+    value: 65000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, albite (acid)"}
+  - id: kin.albite.acid.order
+    value: 0.457
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 13, albite (acid)"}
+  - id: kin.albite.neutral.k25
+    value: 2.754228703338e-13
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, albite (neutral)"}
+    notes: "10^(-12.56) from the tabulated log10 k."
+  - id: kin.albite.neutral.ea
+    value: 69800
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, albite (neutral)"}
+  - id: kin.albite.base.k25
+    value: 2.51188643151e-16
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, albite (base)"}
+    notes: "10^(-15.60) from the tabulated log10 k."
+  - id: kin.albite.base.ea
+    value: 71000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 13, albite (base)"}
+  - id: kin.albite.base.order
+    value: -0.572
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 13, albite (base)"}
+
+  # diopside
+  - id: kin.diopside.acid.k25
+    value: 4.365158322402e-7
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, diopside (acid)"}
+    notes: "10^(-6.36) from the tabulated log10 k."
+  - id: kin.diopside.acid.ea
+    value: 96100
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, diopside (acid)"}
+  - id: kin.diopside.acid.order
+    value: 0.71
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 26, diopside (acid)"}
+  - id: kin.diopside.neutral.k25
+    value: 7.762471166287e-12
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, diopside (neutral)"}
+    notes: "10^(-11.11) from the tabulated log10 k."
+  - id: kin.diopside.neutral.ea
+    value: 40600
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, diopside (neutral)"}
+
+  # hedenbergite
+  - id: kin.hedenbergite.acid.k25
+    value: 4.365158322402e-7
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member (acid)"}
+    notes: "Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member. Analogue log10 k = -6.36."
+  - id: kin.hedenbergite.acid.ea
+    value: 96100
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member (acid)"}
+    notes: "Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member."
+  - id: kin.hedenbergite.acid.order
+    value: 0.71
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member (acid)"}
+    notes: "Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member."
+  - id: kin.hedenbergite.neutral.k25
+    value: 7.762471166287e-12
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member (neutral)"}
+    notes: "Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member. Analogue log10 k = -11.11."
+  - id: kin.hedenbergite.neutral.ea
+    value: 40600
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member (neutral)"}
+    notes: "Diopside is the Ca-Mg clinopyroxene rate analogue for its Fe end member."
+
+  # forsterite
+  - id: kin.forsterite.acid.k25
+    value: 1.412537544623e-7
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 23, forsterite (acid)"}
+    notes: "10^(-6.85) from the tabulated log10 k."
+  - id: kin.forsterite.acid.ea
+    value: 67200
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 23, forsterite (acid)"}
+  - id: kin.forsterite.acid.order
+    value: 0.47
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 23, forsterite (acid)"}
+  - id: kin.forsterite.neutral.k25
+    value: 2.290867652768e-11
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 23, forsterite (neutral)"}
+    notes: "10^(-10.64) from the tabulated log10 k."
+  - id: kin.forsterite.neutral.ea
+    value: 79000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 23, forsterite (neutral)"}
+
+  # fayalite
+  - id: kin.fayalite.acid.k25
+    value: 0.00001584893192461
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Tables 20 and 23, fayalite (acid)"}
+    notes: "10^(-4.80) from the tabulated log10 k."
+  - id: kin.fayalite.acid.ea
+    value: 94400
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Tables 20 and 23, fayalite (acid)"}
+  - id: kin.fayalite.acid.order
+    value: 1
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Tables 20 and 23, fayalite (acid)"}
+  - id: kin.fayalite.neutral.k25
+    value: 1.584893192461e-13
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Tables 20 and 23, fayalite (neutral)"}
+    notes: "10^(-12.80) from the tabulated log10 k."
+  - id: kin.fayalite.neutral.ea
+    value: 94400
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Tables 20 and 23, fayalite (neutral)"}
+
+  # magnetite
+  - id: kin.magnetite.acid.k25
+    value: 2.570395782769e-9
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, magnetite (acid)"}
+    notes: "10^(-8.59) from the tabulated log10 k."
+  - id: kin.magnetite.acid.ea
+    value: 18600
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, magnetite (acid)"}
+  - id: kin.magnetite.acid.order
+    value: 0.279
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 31, magnetite (acid)"}
+  - id: kin.magnetite.neutral.k25
+    value: 1.659586907438e-11
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, magnetite (neutral)"}
+    notes: "10^(-10.78) from the tabulated log10 k."
+  - id: kin.magnetite.neutral.ea
+    value: 18600
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, magnetite (neutral)"}
+
+  # enstatite
+  - id: kin.enstatite.acid.k25
+    value: 9.549925860214e-10
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, enstatite (acid)"}
+    notes: "10^(-9.02) from the tabulated log10 k."
+  - id: kin.enstatite.acid.ea
+    value: 80000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, enstatite (acid)"}
+  - id: kin.enstatite.acid.order
+    value: 0.6
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 26, enstatite (acid)"}
+  - id: kin.enstatite.neutral.k25
+    value: 1.905460717963e-13
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, enstatite (neutral)"}
+    notes: "10^(-12.72) from the tabulated log10 k."
+  - id: kin.enstatite.neutral.ea
+    value: 80000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, enstatite (neutral)"}
+
+  # wollastonite
+  - id: kin.wollastonite.acid.k25
+    value: 0.000004265795188016
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, wollastonite (acid)"}
+    notes: "10^(-5.37) from the tabulated log10 k."
+  - id: kin.wollastonite.acid.ea
+    value: 54700
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, wollastonite (acid)"}
+  - id: kin.wollastonite.acid.order
+    value: 0.4
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 26, wollastonite (acid)"}
+  - id: kin.wollastonite.neutral.k25
+    value: 1.318256738556e-9
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, wollastonite (neutral)"}
+    notes: "10^(-8.88) from the tabulated log10 k."
+  - id: kin.wollastonite.neutral.ea
+    value: 54700
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 26, wollastonite (neutral)"}
+
+  # hydrogarnet
+  - id: kin.hydrogarnet.acid.k25
+    value: 0.000006309573444802
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6 (acid)"}
+    notes: "Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6. Analogue log10 k = -5.2."
+  - id: kin.hydrogarnet.acid.ea
+    value: 94400
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6 (acid)"}
+    notes: "Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6."
+  - id: kin.hydrogarnet.acid.order
+    value: 1
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6 (acid)"}
+    notes: "Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6."
+  - id: kin.hydrogarnet.neutral.k25
+    value: 1.995262314969e-11
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6 (neutral)"}
+    notes: "Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6. Analogue log10 k = -10.7."
+  - id: kin.hydrogarnet.neutral.ea
+    value: 103800
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6 (neutral)"}
+    notes: "Andradite is the Ca-Fe(III) garnet rate analogue for C3FH6."
+
+  # periclase
+  - id: kin.periclase.acid.k25
+    value: 0.00001862087136663
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Brucite represents dissolution of hydrated MgO surfaces (acid)"}
+    notes: "Brucite represents dissolution of hydrated MgO surfaces. Analogue log10 k = -4.73."
+  - id: kin.periclase.acid.ea
+    value: 59000
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Brucite represents dissolution of hydrated MgO surfaces (acid)"}
+    notes: "Brucite represents dissolution of hydrated MgO surfaces."
+  - id: kin.periclase.acid.order
+    value: 0.5
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Brucite represents dissolution of hydrated MgO surfaces (acid)"}
+    notes: "Brucite represents dissolution of hydrated MgO surfaces."
+  - id: kin.periclase.neutral.k25
+    value: 5.754399373372e-9
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Brucite represents dissolution of hydrated MgO surfaces (neutral)"}
+    notes: "Brucite represents dissolution of hydrated MgO surfaces. Analogue log10 k = -8.24."
+  - id: kin.periclase.neutral.ea
+    value: 42000
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Brucite represents dissolution of hydrated MgO surfaces (neutral)"}
+    notes: "Brucite represents dissolution of hydrated MgO surfaces."
+
+  # wustite
+  - id: kin.wustite.acid.k25
+    value: 2.570395782769e-9
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 31, Magnetite is a mixed-valence iron oxide analogue for the RO phase (acid)"}
+    notes: "Magnetite is a mixed-valence iron oxide analogue for the RO phase. Analogue log10 k = -8.59."
+  - id: kin.wustite.acid.ea
+    value: 18600
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 31, Magnetite is a mixed-valence iron oxide analogue for the RO phase (acid)"}
+    notes: "Magnetite is a mixed-valence iron oxide analogue for the RO phase."
+  - id: kin.wustite.acid.order
+    value: 0.279
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 31, Magnetite is a mixed-valence iron oxide analogue for the RO phase (acid)"}
+    notes: "Magnetite is a mixed-valence iron oxide analogue for the RO phase."
+  - id: kin.wustite.neutral.k25
+    value: 1.659586907438e-11
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 31, Magnetite is a mixed-valence iron oxide analogue for the RO phase (neutral)"}
+    notes: "Magnetite is a mixed-valence iron oxide analogue for the RO phase. Analogue log10 k = -10.78."
+  - id: kin.wustite.neutral.ea
+    value: 18600
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 31, Magnetite is a mixed-valence iron oxide analogue for the RO phase (neutral)"}
+    notes: "Magnetite is a mixed-valence iron oxide analogue for the RO phase."
+
+  # akermanite
+  - id: kin.akermanite.acid.k25
+    value: 4.365158322402e-7
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy (acid)"}
+    notes: "Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy. Analogue log10 k = -6.36."
+  - id: kin.akermanite.acid.ea
+    value: 96100
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy (acid)"}
+    notes: "Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy."
+  - id: kin.akermanite.acid.order
+    value: 0.71
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy (acid)"}
+    notes: "Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy."
+  - id: kin.akermanite.neutral.k25
+    value: 7.762471166287e-12
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy (neutral)"}
+    notes: "Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy. Analogue log10 k = -11.11."
+  - id: kin.akermanite.neutral.ea
+    value: 40600
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 26, Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy (neutral)"}
+    notes: "Diopside is a Ca-Mg silicate rate analogue for the slag glass proxy."
+
+  # hematite
+  - id: kin.hematite.acid.k25
+    value: 4.073802778041e-10
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, hematite (acid)"}
+    notes: "10^(-9.39) from the tabulated log10 k."
+  - id: kin.hematite.acid.ea
+    value: 66200
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, hematite (acid)"}
+  - id: kin.hematite.acid.order
+    value: 1
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 31, hematite (acid)"}
+  - id: kin.hematite.neutral.k25
+    value: 2.51188643151e-15
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, hematite (neutral)"}
+    notes: "10^(-14.60) from the tabulated log10 k."
+  - id: kin.hematite.neutral.ea
+    value: 66200
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, hematite (neutral)"}
+
+  # goethite
+  - id: kin.goethite.neutral.k25
+    value: 1.148153621497e-8
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, goethite (neutral)"}
+    notes: "10^(-7.94) from the tabulated log10 k."
+  - id: kin.goethite.neutral.ea
+    value: 86500
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 31, goethite (neutral)"}
+
+  # boehmite
+  - id: kin.boehmite.acid.k25
+    value: 2.238721138568e-8
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (acid)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite. Analogue log10 k = -7.65."
+  - id: kin.boehmite.acid.ea
+    value: 47500
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (acid)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite."
+  - id: kin.boehmite.acid.order
+    value: 0.992
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (acid)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite."
+  - id: kin.boehmite.neutral.k25
+    value: 3.162277660168e-12
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (neutral)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite. Analogue log10 k = -11.5."
+  - id: kin.boehmite.neutral.ea
+    value: 61200
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (neutral)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite."
+  - id: kin.boehmite.base.k25
+    value: 2.238721138568e-17
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (base)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite. Analogue log10 k = -16.65."
+  - id: kin.boehmite.base.ea
+    value: 80100
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (base)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite."
+  - id: kin.boehmite.base.order
+    value: -0.784
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 32, Gibbsite is the Al hydroxide rate analogue for boehmite (base)"}
+    notes: "Gibbsite is the Al hydroxide rate analogue for boehmite."
+
+  # gibbsite
+  - id: kin.gibbsite.acid.k25
+    value: 2.238721138568e-8
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 32, gibbsite (acid)"}
+    notes: "10^(-7.65) from the tabulated log10 k."
+  - id: kin.gibbsite.acid.ea
+    value: 47500
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 32, gibbsite (acid)"}
+  - id: kin.gibbsite.acid.order
+    value: 0.992
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 32, gibbsite (acid)"}
+  - id: kin.gibbsite.neutral.k25
+    value: 3.162277660168e-12
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 32, gibbsite (neutral)"}
+    notes: "10^(-11.50) from the tabulated log10 k."
+  - id: kin.gibbsite.neutral.ea
+    value: 61200
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 32, gibbsite (neutral)"}
+  - id: kin.gibbsite.base.k25
+    value: 2.238721138568e-17
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 32, gibbsite (base)"}
+    notes: "10^(-16.65) from the tabulated log10 k."
+  - id: kin.gibbsite.base.ea
+    value: 80100
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 32, gibbsite (base)"}
+  - id: kin.gibbsite.base.order
+    value: -0.784
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 32, gibbsite (base)"}
+
+  # nepheline
+  - id: kin.nepheline.acid.k25
+    value: 0.001862087136663
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 18, nepheline (acid)"}
+    notes: "10^(-2.73) from the tabulated log10 k."
+  - id: kin.nepheline.acid.ea
+    value: 62900
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 18, nepheline (acid)"}
+  - id: kin.nepheline.acid.order
+    value: 1.13
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 18, nepheline (acid)"}
+  - id: kin.nepheline.neutral.k25
+    value: 2.754228703338e-9
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 18, nepheline (neutral)"}
+    notes: "10^(-8.56) from the tabulated log10 k."
+  - id: kin.nepheline.neutral.ea
+    value: 65400
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 18, nepheline (neutral)"}
+  - id: kin.nepheline.base.k25
+    value: 1.737800828749e-11
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 18, nepheline (base)"}
+    notes: "10^(-10.76) from the tabulated log10 k."
+  - id: kin.nepheline.base.ea
+    value: 37800
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 18, nepheline (base)"}
+  - id: kin.nepheline.base.order
+    value: -0.2
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 18, nepheline (base)"}
+
+  # gehlenite
+  - id: kin.gehlenite.acid.k25
+    value: 0.0003162277660168
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 13, Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy (acid)"}
+    notes: "Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy. Analogue log10 k = -3.5."
+  - id: kin.gehlenite.acid.ea
+    value: 16600
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 13, Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy (acid)"}
+    notes: "Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy."
+  - id: kin.gehlenite.acid.order
+    value: 1.411
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 13, Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy (acid)"}
+    notes: "Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy."
+  - id: kin.gehlenite.neutral.k25
+    value: 7.585775750292e-10
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 13, Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy (neutral)"}
+    notes: "Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy. Analogue log10 k = -9.12."
+  - id: kin.gehlenite.neutral.ea
+    value: 17800
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 13, Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy (neutral)"}
+    notes: "Anorthite provides a Ca-aluminosilicate rate analogue for the Ca-rich glass proxy."
+
+  # amorphous_silica
+  - id: kin.amorphous_silica.neutral.k25
+    value: 5.888436553556e-13
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 6, amorphous silica, Icenhower and Dove row d"}
+    notes: "10^(-12.23) from the tabulated log10 k."
+  - id: kin.amorphous_silica.neutral.ea
+    value: 74500
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 6, amorphous silica, Icenhower and Dove row d"}
+
+  # sillimanite
+  - id: kin.sillimanite.acid.k25
+    value: 6.76082975392e-11
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Kyanite is an Al2SiO5 analogue (acid)"}
+    notes: "Kyanite is an Al2SiO5 analogue. Positive acid Ea follows the equal-Ea statement in section 3.2.3 and the temperature trend in Table 21. Analogue log10 k = -10.17."
+  - id: kin.sillimanite.acid.ea
+    value: 53900
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Kyanite is an Al2SiO5 analogue (acid)"}
+    notes: "Kyanite is an Al2SiO5 analogue. Positive acid Ea follows the equal-Ea statement in section 3.2.3 and the temperature trend in Table 21."
+  - id: kin.sillimanite.acid.order
+    value: 1.268
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Kyanite is an Al2SiO5 analogue (acid)"}
+    notes: "Kyanite is an Al2SiO5 analogue. Positive acid Ea follows the equal-Ea statement in section 3.2.3 and the temperature trend in Table 21."
+  - id: kin.sillimanite.neutral.k25
+    value: 3.630780547701e-18
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Kyanite is an Al2SiO5 analogue (neutral)"}
+    notes: "Kyanite is an Al2SiO5 analogue. Positive acid Ea follows the equal-Ea statement in section 3.2.3 and the temperature trend in Table 21. Analogue log10 k = -17.44."
+  - id: kin.sillimanite.neutral.ea
+    value: 53900
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Kyanite is an Al2SiO5 analogue (neutral)"}
+    notes: "Kyanite is an Al2SiO5 analogue. Positive acid Ea follows the equal-Ea statement in section 3.2.3 and the temperature trend in Table 21."
+
+  # mullite
+  - id: kin.mullite.acid.k25
+    value: 6.76082975392e-11
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Refractory Al silicate analogue from kyanite (acid)"}
+    notes: "Refractory Al silicate analogue from kyanite. Positive Ea follows section 3.2.3 and the temperature trend in Table 21. Analogue log10 k = -10.17."
+  - id: kin.mullite.acid.ea
+    value: 53900
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Refractory Al silicate analogue from kyanite (acid)"}
+    notes: "Refractory Al silicate analogue from kyanite. Positive Ea follows section 3.2.3 and the temperature trend in Table 21."
+  - id: kin.mullite.acid.order
+    value: 1.268
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Refractory Al silicate analogue from kyanite (acid)"}
+    notes: "Refractory Al silicate analogue from kyanite. Positive Ea follows section 3.2.3 and the temperature trend in Table 21."
+  - id: kin.mullite.neutral.k25
+    value: 3.630780547701e-18
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Refractory Al silicate analogue from kyanite (neutral)"}
+    notes: "Refractory Al silicate analogue from kyanite. Positive Ea follows section 3.2.3 and the temperature trend in Table 21. Analogue log10 k = -17.44."
+  - id: kin.mullite.neutral.ea
+    value: 53900
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 23, Refractory Al silicate analogue from kyanite (neutral)"}
+    notes: "Refractory Al silicate analogue from kyanite. Positive Ea follows section 3.2.3 and the temperature trend in Table 21."
+
+  # quartz
+  - id: kin.quartz.neutral.k25
+    value: 3.981071705535e-14
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 4, geometric surface area, row e"}
+    notes: "10^(-13.40) from the tabulated log10 k."
+  - id: kin.quartz.neutral.ea
+    value: 90900
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 4, geometric surface area, row e"}
+  - id: kin.quartz.base.k25
+    value: 5.128613839914e-17
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 4, alkaline mechanism, row i"}
+    notes: "10^(-16.29) from the tabulated log10 k."
+  - id: kin.quartz.base.ea
+    value: 108366
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 4, alkaline mechanism, row i"}
+    notes: "108366 J/mol, consistent with log k and A in the same row."
+  - id: kin.quartz.base.order
+    value: -0.5
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 4, alkaline mechanism, row i"}
+
+  # microcline
+  - id: kin.microcline.acid.k25
+    value: 8.709635899561e-11
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 15, microcline (acid)"}
+    notes: "10^(-10.06) from the tabulated log10 k."
+  - id: kin.microcline.acid.ea
+    value: 51700
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 15, microcline (acid)"}
+  - id: kin.microcline.acid.order
+    value: 0.5
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 15, microcline (acid)"}
+  - id: kin.microcline.neutral.k25
+    value: 3.890451449943e-13
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 15, microcline (neutral)"}
+    notes: "10^(-12.41) from the tabulated log10 k."
+  - id: kin.microcline.neutral.ea
+    value: 38000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 15, microcline (neutral)"}
+  - id: kin.microcline.base.k25
+    value: 6.309573444802e-22
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 15, microcline (base)"}
+    notes: "10^(-21.20) from the tabulated log10 k."
+  - id: kin.microcline.base.ea
+    value: 94100
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 15, microcline (base)"}
+  - id: kin.microcline.base.order
+    value: -0.823
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 15, microcline (base)"}
+
+  # phlogopite
+  - id: kin.phlogopite.neutral.k25
+    value: 3.981071705535e-13
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 28, phlogopite (neutral)"}
+    notes: "10^(-12.40) from the tabulated log10 k."
+  - id: kin.phlogopite.neutral.ea
+    value: 29000
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 28, phlogopite (neutral)"}
+
+  # annite
+  - id: kin.annite.acid.k25
+    value: 1.445439770746e-10
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 28, Biotite is the mica rate analogue for the Fe end member (acid)"}
+    notes: "Biotite is the mica rate analogue for the Fe end member. Analogue log10 k = -9.84."
+  - id: kin.annite.acid.ea
+    value: 22000
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 28, Biotite is the mica rate analogue for the Fe end member (acid)"}
+    notes: "Biotite is the mica rate analogue for the Fe end member."
+  - id: kin.annite.acid.order
+    value: 0.525
+    unit: "1"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 28, Biotite is the mica rate analogue for the Fe end member (acid)"}
+    notes: "Biotite is the mica rate analogue for the Fe end member."
+  - id: kin.annite.neutral.k25
+    value: 2.818382931264e-13
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 28, Biotite is the mica rate analogue for the Fe end member (neutral)"}
+    notes: "Biotite is the mica rate analogue for the Fe end member. Analogue log10 k = -12.55."
+  - id: kin.annite.neutral.ea
+    value: 22000
+    unit: "J/mol"
+    kind: assumption
+    source: {key: palandri2004, locator: "Table 28, Biotite is the mica rate analogue for the Fe end member (neutral)"}
+    notes: "Biotite is the mica rate analogue for the Fe end member."
+
+  # calcite
+  - id: kin.calcite.acid.k25
+    value: 0.5011872336273
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, calcite (acid)"}
+    notes: "10^(-0.30) from the tabulated log10 k."
+  - id: kin.calcite.acid.ea
+    value: 14400
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, calcite (acid)"}
+  - id: kin.calcite.acid.order
+    value: 1
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 33, calcite (acid)"}
+  - id: kin.calcite.neutral.k25
+    value: 0.000001548816618912
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, calcite (neutral)"}
+    notes: "10^(-5.81) from the tabulated log10 k."
+  - id: kin.calcite.neutral.ea
+    value: 23500
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, calcite (neutral)"}
+  - id: kin.calcite.carbonate.k25
+    value: 0.0003311311214826
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, calcite (carbonate)"}
+    notes: "10^(-3.48) from the tabulated log10 k."
+  - id: kin.calcite.carbonate.ea
+    value: 35400
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, calcite (carbonate)"}
+  - id: kin.calcite.carbonate.order
+    value: 1
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 33, calcite (carbonate)"}
+    notes: "Uses dissolved CO2 activity per Weiss et al. (2025), equation 4."
+
+  # magnesite
+  - id: kin.magnesite.acid.k25
+    value: 4.168693834703e-7
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, magnesite (acid)"}
+    notes: "10^(-6.38) from the tabulated log10 k."
+  - id: kin.magnesite.acid.ea
+    value: 14400
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, magnesite (acid)"}
+  - id: kin.magnesite.acid.order
+    value: 1
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 33, magnesite (acid)"}
+  - id: kin.magnesite.neutral.k25
+    value: 4.570881896149e-10
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, magnesite (neutral)"}
+    notes: "10^(-9.34) from the tabulated log10 k."
+  - id: kin.magnesite.neutral.ea
+    value: 23500
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, magnesite (neutral)"}
+  - id: kin.magnesite.carbonate.k25
+    value: 0.000006025595860744
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, magnesite (carbonate)"}
+    notes: "10^(-5.22) from the tabulated log10 k."
+  - id: kin.magnesite.carbonate.ea
+    value: 62800
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 33, magnesite (carbonate)"}
+  - id: kin.magnesite.carbonate.order
+    value: 1
+    unit: "1"
+    kind: sourced
+    source: {key: palandri2004, locator: "Table 33, magnesite (carbonate)"}
+    notes: "Uses dissolved CO2 activity per Weiss et al. (2025), equation 4."
+
+  # Waste phases with room-temperature rate anchors
+  - id: kin.larnite.neutral.k25
+    value: 0.0000184
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: nicoleau2013, locator: "Table 11, beta-C2S in water at 20 °C"}
+    notes: "The measured 20 °C water rate anchors the study's 25 °C forward rate."
+  - id: kin.larnite.neutral.ea
+    value: 54700
+    unit: "J/mol"
+    kind: assumption
+    notes: "Temperature dependence borrowed from wollastonite (Table 26) in Palandri and Kharaka (2004)."
+  - id: kin.lime.neutral.k25
+    value: 0.00000632
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: nicoleau2013, locator: "Table 11, CaO in water at 20 °C"}
+    notes: "The measured 20 °C water rate anchors the study's 25 °C forward rate."
+  - id: kin.lime.neutral.ea
+    value: 42000
+    unit: "J/mol"
+    kind: assumption
+    notes: "Temperature dependence borrowed from brucite (Table 32) in Palandri and Kharaka (2004)."
+  - id: kin.sodium_oxide.neutral.k25
+    value: 0.00000632
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: nicoleau2013, locator: "Table 11, CaO in water at 20 °C"}
+    notes: "CaO rate analogue for caustic release."
+  - id: kin.sodium_oxide.neutral.ea
+    value: 42000
+    unit: "J/mol"
+    kind: assumption
+    notes: "Temperature dependence borrowed from brucite (Table 32) in Palandri and Kharaka (2004)."
+  - id: kin.portlandite.neutral.k25
+    value: 0.0000063
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: feng2014, locator: "Portlandite dissolution model, rate coefficient"}
+    notes: "Use the model's ambient rate as a 25 °C reference."
+  - id: kin.portlandite.neutral.ea
+    value: 42000
+    unit: "J/mol"
+    kind: assumption
+    notes: "Use the brucite neutral activation energy from Palandri and Kharaka (2004), Table 32, for this alkaline-earth hydroxide."
+
+  # Basalt glass, rate in moles of Diopside surrogate (two Si per formula unit)
+  - id: kin.basalt_glass.neutral.k25
+    value: 4.28117800958e-7
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: gislason2003, locator: "Equations 12–13, p. 3827"}
+    notes: "AA = 10^-5.6 mol Si/(cm² s). Convert to m², evaluate at 298.15 K and divide by two Si per Diopside."
+  - id: kin.basalt_glass.neutral.ea
+    value: 25500
+    unit: "J/mol"
+    kind: derived
+    source: {key: gislason2003, locator: "Equation 13, fitted activation energy"}
+  - id: kin.basalt_glass.k4
+    value: 0.0001
+    unit: "1"
+    kind: assumption
+    source: {key: gislason2003, locator: "Equations 6 and 12, p. 3820 and discussion p. 3827"}
+    notes: "A finite low-Al dissolution plateau. K4 is poorly constrained, particularly as a function of temperature."
+
+  # Secondary growth and nucleation
+  - id: kin.silica_growth.neutral.k25
+    value: 3.801893963206e-10
+    unit: "mol/(m^2 s)"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 6, precipitation of all SiO2 polymorphs"}
+    notes: "Reverse coefficient multiplying the H4SiO4 activity excess above saturation."
+  - id: kin.silica_growth.neutral.ea
+    value: 49800
+    unit: "J/mol"
+    kind: derived
+    source: {key: palandri2004, locator: "Table 6, precipitation of all SiO2 polymorphs"}
+  - id: kin.magnesite_growth.neutral.k25
+    value: 9.74754191263e-15
+    unit: "mol/(m^2 s)"
+    kind: assumption
+    source: {key: saldi2009, locator: "100 °C HAFM area-normalised parabolic growth fit"}
+    notes: "6.5e-16 mol/(cm² s) at 373.15 K, transferred to 298.15 K with the 80.2 kJ/mol slope of Saldi et al. (2012)."
+  - id: kin.magnesite_growth.neutral.ea
+    value: 80200
+    unit: "J/mol"
+    kind: assumption
+    source: {key: saldi2012, locator: "Figure 7, Arrhenius slope for surface-complex growth coefficient"}
+    notes: "Transfer this slope to the 2009 fixed-composition rate. This bounds seeded growth without resolving composition-dependent site coverage."
+  - id: kin.magnesite_growth.order
+    value: 2
+    unit: "1"
+    kind: sourced
+    source: {key: saldi2009, locator: "100 °C HAFM fit to (Omega - 1)^2"}
+  - id: kin.crystallite_diameter
+    value: 0.000001
+    unit: "m"
+    kind: assumption
+    notes: "Effective diameter of new secondary crystallites for area per mole after nucleation. Validate against grain-size measurements."
+  - id: kin.calcite.molar_volume
+    value: 0.0000369
+    unit: "m^3/mol"
+    kind: derived
+    source: {key: parkhurst2013, locator: "phreeqc.dat, Calcite -Vm"}
+    notes: "SI conversion of the reference solid volume in thermoddem_hp_co2_overlay.dat."
+  - id: kin.calcite.nucleation_prefactor
+    value: 1e-10
+    unit: "mol/(kg s)"
+    kind: assumption
+    notes: "Effective calcite nuclei production per kg water at large supersaturation. Initial solid mass is zero. An uncalibrated sensitivity parameter."
+  - id: kin.calcite.nucleation_barrier
+    value: 100000000
+    unit: "K^3"
+    kind: assumption
+    notes: "Effective calcite barrier B in exp[-B/(T^3 ln(Omega)^2)]. Common starting value pending mineral- and substrate-specific induction data."
+  - id: kin.magnesite.molar_volume
+    value: 0.00002802
+    unit: "m^3/mol"
+    kind: derived
+    source: {key: robie1995, locator: "Magnesite, molar volume used in the selected overlay"}
+    notes: "SI conversion of the reference solid volume in thermoddem_hp_co2_overlay.dat."
+  - id: kin.magnesite.nucleation_prefactor
+    value: 1e-10
+    unit: "mol/(kg s)"
+    kind: assumption
+    notes: "Effective magnesite nuclei production per kg water at large supersaturation. Initial solid mass is zero. An uncalibrated sensitivity parameter."
+  - id: kin.magnesite.nucleation_barrier
+    value: 100000000
+    unit: "K^3"
+    kind: assumption
+    notes: "Effective magnesite barrier B in exp[-B/(T^3 ln(Omega)^2)]. Common starting value pending mineral- and substrate-specific induction data."
+  - id: kin.quartz.molar_volume
+    value: 0.00002267
+    unit: "m^3/mol"
+    kind: derived
+    source: {key: parkhurst2013, locator: "phreeqc.dat, Quartz -Vm"}
+    notes: "SI conversion of the reference solid volume in thermoddem_hp_co2_overlay.dat."
+  - id: kin.quartz.nucleation_prefactor
+    value: 1e-10
+    unit: "mol/(kg s)"
+    kind: assumption
+    notes: "Effective quartz nuclei production per kg water at large supersaturation. Initial solid mass is zero. An uncalibrated sensitivity parameter."
+  - id: kin.quartz.nucleation_barrier
+    value: 100000000
+    unit: "K^3"
+    kind: assumption
+    notes: "Effective quartz barrier B in exp[-B/(T^3 ln(Omega)^2)]. Common starting value pending mineral- and substrate-specific induction data."
+  - id: kin.chalcedony.molar_volume
+    value: 0.0000231
+    unit: "m^3/mol"
+    kind: derived
+    source: {key: parkhurst2013, locator: "phreeqc.dat, Chalcedony -Vm"}
+    notes: "SI conversion of the reference solid volume in thermoddem_hp_co2_overlay.dat."
+  - id: kin.chalcedony.nucleation_prefactor
+    value: 1e-10
+    unit: "mol/(kg s)"
+    kind: assumption
+    notes: "Effective chalcedony nuclei production per kg water at large supersaturation. Initial solid mass is zero. An uncalibrated sensitivity parameter."
+  - id: kin.chalcedony.nucleation_barrier
+    value: 100000000
+    unit: "K^3"
+    kind: assumption
+    notes: "Effective chalcedony barrier B in exp[-B/(T^3 ln(Omega)^2)]. Common starting value pending mineral- and substrate-specific induction data."
