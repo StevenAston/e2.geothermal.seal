@@ -22,7 +22,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.3 — Choose the PHREEQC binding (ADR 0001) and water-property package (ADR 0003); build the engine adapter — CHECKPOINT 1
 - **Depends:** T0.1
-- **Status:** todo
+- **Status:** review — IPhreeqc/PhreeqcRM engine adapter implemented; ADRs 0001 and 0003 ready for review.
 - **Spec:** §5.1, §5.2
 - **Do:** check conda-forge and PyPI availability of IPhreeqc bindings and `phreeqcrm` on `win-64` and `linux-64`; evaluate against the §5.1 criteria; write ADR 0001; choose the IAPWS-IF97 package for stage 1 and write ADR 0003; implement the IPhreeqc side of `e2seal.engine` (run input text, return tables parsed by header, record versions). The PhreeqcRM adapter is built in T1.4, but ADR 0001 must confirm it installs and imports on both platforms.
 - **Done when:** Steve approves ADRs 0001 and 0003; a smoke test (calcite saturation index in pure water at 25 °C) passes on Windows and Linux and matches PHREEQC's own output to 1e-6; two worker processes run at once without interfering.
