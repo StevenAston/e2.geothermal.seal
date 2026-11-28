@@ -1,0 +1,6 @@
+$name
+    -formula $phase 1
+    -m0 $moles
+    -m $moles
+    -parms $parameters
+    -tol $tolerance

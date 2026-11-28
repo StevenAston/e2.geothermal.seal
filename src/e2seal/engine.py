@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict
 
 from e2seal.units import kelvin_to_celsius, pascal_to_atm, pascal_to_bar
 
-ENGINE_SCHEMA_VERSION = "1"
+ENGINE_SCHEMA_VERSION = "2"
 
 _TT_EMPTY = 0
 _TT_ERROR = 1
