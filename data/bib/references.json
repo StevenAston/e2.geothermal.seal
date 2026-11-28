@@ -1,0 +1,168 @@
+[
+  {
+    "id": "parkhurst2013",
+    "type": "report",
+    "title": "Description of input and examples for PHREEQC version 3—A computer program for speciation, batch-reaction, one-dimensional transport, and inverse geochemical calculations",
+    "author": [
+      { "family": "Parkhurst", "given": "David L." },
+      { "family": "Appelo", "given": "C. A. J." }
+    ],
+    "issued": { "date-parts": [[2013]] },
+    "publisher": "U.S. Geological Survey",
+    "collection-title": "U.S. Geological Survey Techniques and Methods",
+    "number": "book 6, chap. A43",
+    "page": "497 p.",
+    "URL": "https://pubs.usgs.gov/tm/06/a43/"
+  },
+  {
+    "id": "palandri2004",
+    "type": "report",
+    "title": "A compilation of rate parameters of water-mineral interaction kinetics for application to geochemical modeling",
+    "author": [
+      { "family": "Palandri", "given": "James L." },
+      { "family": "Kharaka", "given": "Yousif K." }
+    ],
+    "issued": { "date-parts": [[2004]] },
+    "publisher": "U.S. Geological Survey",
+    "collection-title": "U.S. Geological Survey Open-File Report",
+    "number": "2004-1068",
+    "page": "70 p."
+  },
+  {
+    "id": "gislason2003",
+    "type": "article-journal",
+    "title": "Mechanism, rates, and consequences of basaltic glass dissolution: II. An experimental study of the dissolution rates of basaltic glass as a function of pH and temperature",
+    "author": [
+      { "family": "Gislason", "given": "Sigurdur R." },
+      { "family": "Oelkers", "given": "Eric H." }
+    ],
+    "issued": { "date-parts": [[2003]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "67",
+    "issue": "20",
+    "page": "3817-3832",
+    "DOI": "10.1016/S0016-7037(03)00176-5"
+  },
+  {
+    "id": "appelo2014",
+    "type": "article-journal",
+    "title": "Equations for calculating hydrogeochemical reactions of minerals and gases such as CO2 at high pressures and temperatures",
+    "author": [
+      { "family": "Appelo", "given": "C. A. J." },
+      { "family": "Parkhurst", "given": "David L." },
+      { "family": "Post", "given": "V. E. A." }
+    ],
+    "issued": { "date-parts": [[2014]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "125",
+    "page": "49-67",
+    "DOI": "10.1016/j.gca.2013.10.003"
+  },
+  {
+    "id": "charlton2011",
+    "type": "article-journal",
+    "title": "Modules based on the geochemical model PHREEQC for use in scripting and programming languages",
+    "author": [
+      { "family": "Charlton", "given": "Scott R." },
+      { "family": "Parkhurst", "given": "David L." }
+    ],
+    "issued": { "date-parts": [[2011]] },
+    "container-title": "Computers & Geosciences",
+    "volume": "37",
+    "issue": "10",
+    "page": "1653-1663",
+    "DOI": "10.1016/j.cageo.2011.02.005"
+  },
+  {
+    "id": "parkhurst2015",
+    "type": "article-journal",
+    "title": "PhreeqcRM: A reaction module for transport simulators based on the geochemical model PHREEQC",
+    "author": [
+      { "family": "Parkhurst", "given": "David L." },
+      { "family": "Wissmeier", "given": "Laurin" }
+    ],
+    "issued": { "date-parts": [[2015]] },
+    "container-title": "Advances in Water Resources",
+    "volume": "83",
+    "page": "176-189",
+    "DOI": "10.1016/j.advwatres.2015.06.001"
+  },
+  {
+    "id": "duan1992",
+    "type": "article-journal",
+    "title": "An equation of state for the CH4-CO2-H2O system: I. Pure systems from 0 to 1000°C and 0 to 8000 bar",
+    "author": [
+      { "family": "Duan", "given": "Zhenhao" },
+      { "family": "Moller", "given": "Nancy" },
+      { "family": "Weare", "given": "John H." }
+    ],
+    "issued": { "date-parts": [[1992]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "56",
+    "issue": "7",
+    "page": "2605-2617",
+    "DOI": "10.1016/0016-7037(92)90347-L"
+  },
+  {
+    "id": "duan2003",
+    "type": "article-journal",
+    "title": "An improved model calculating CO2 solubility in pure water and aqueous NaCl solutions from 273 to 533 K and from 0 to 2000 bar",
+    "author": [
+      { "family": "Duan", "given": "Zhenhao" },
+      { "family": "Sun", "given": "Rui" }
+    ],
+    "issued": { "date-parts": [[2003]] },
+    "container-title": "Chemical Geology",
+    "volume": "193",
+    "issue": "3-4",
+    "page": "257-271",
+    "DOI": "10.1016/S0009-2541(02)00263-2"
+  },
+  {
+    "id": "plummer1982",
+    "type": "article-journal",
+    "title": "The solubilities of calcite, aragonite and vaterite in CO2-H2O solutions between 0 and 90°C, and an evaluation of the aqueous model for the system CaCO3-CO2-H2O",
+    "author": [
+      { "family": "Plummer", "given": "L. N." },
+      { "family": "Busenberg", "given": "E." }
+    ],
+    "issued": { "date-parts": [[1982]] },
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "46",
+    "issue": "6",
+    "page": "1011-1040",
+    "DOI": "10.1016/0016-7037(82)90056-4"
+  },
+  {
+    "id": "phillips2016",
+    "type": "article-journal",
+    "title": "Fracture sealing with microbially induced calcium carbonate precipitation: A field study",
+    "author": [
+      { "family": "Phillips", "given": "Adrienne J." }
+    ],
+    "issued": { "date-parts": [[2016]] },
+    "container-title": "Environmental Science & Technology",
+    "volume": "50",
+    "issue": "7",
+    "page": "4111-4117",
+    "DOI": "10.1021/acs.est.5b05559"
+  },
+  {
+    "id": "lbnl_cape",
+    "type": "webpage",
+    "title": "LBNL Cape Station monitoring",
+    "author": [
+      { "literal": "Lawrence Berkeley National Laboratory" }
+    ],
+    "URL": "https://newscenter.lbl.gov/?p=57528"
+  },
+  {
+    "id": "fervo_cape",
+    "type": "webpage",
+    "title": "Fervo Energy learning curve continues on 3rd generation well design, boosting drilling rates by 143% since its first Cape Station well",
+    "author": [
+      { "literal": "Fervo Energy" }
+    ],
+    "URL": "https://www.barchart.com/story/news/3193818/fervo-energy-learning-curve-continues-on-3rd-generation-well-design-boosting-drilling-rates-by-143-since-its-first-cape-station-well"
+  }
+]

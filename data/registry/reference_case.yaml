@@ -1,0 +1,58 @@
+parameters:
+  - id: level_a_depth
+    value: 2500.0
+    unit: m
+    kind: assumption
+    notes: "SPEC §4: Cape Phase I order-of-magnitude depth of level A (8,200 ft)."
+
+  - id: offset_a_to_b
+    value: 250.0
+    unit: m
+    kind: assumption
+    notes: "SPEC §4: Base vertical separation between level A and level B from study outline (sweep: 150, 250, 400 m)."
+
+  - id: geothermal_gradient
+    value: 0.070
+    unit: K/m
+    kind: sourced
+    source:
+      key: lbnl_cape
+      locator: "SPEC §4: 70 °C/km base geotherm (LBNL monitoring ~170 °C at ~2.1 km; sweep: 50–90 °C/km)"
+
+  - id: temp_a_initial
+    value: 477.15
+    unit: K
+    kind: sourced
+    source:
+      key: fervo_cape
+      locator: "SPEC §4: 204 °C Fervo Phase I resource temperature"
+
+  - id: temp_b_initial
+    value: 494.65
+    unit: K
+    kind: derived
+    source:
+      key: fervo_cape
+      locator: "SPEC §4: temp_a_initial + offset_a_to_b * geothermal_gradient (204 + 0.25 * 70 = 221.5 °C)"
+    notes: "SPEC §4 quotes approximately 222 °C; exact derived value is 221.5 °C (494.65 K)."
+
+  - id: temp_a_cooled
+    value: 377.15
+    unit: K
+    kind: assumption
+    notes: "SPEC §4: 104 °C (100 K drawdown) at conditioning, pending a production pre-run (sweep: 90–140 °C)."
+
+  - id: pore_pressure_base
+    value: 25000000.0
+    unit: Pa
+    kind: derived
+    source:
+      key: lbnl_cape
+      locator: "SPEC §4: approximate hydrostatic pore pressure at level_a_depth (25 MPa)"
+    notes: "25 MPa base pore pressure (sweep: 15, 25, 35 MPa)."
+
+  - id: fracture_porosity_stimulated
+    value: 0.005
+    unit: "1"
+    kind: assumption
+    notes: "SPEC §4: 0.5% stimulated fracture porosity assumption (sweep: 0.1–1%)."
