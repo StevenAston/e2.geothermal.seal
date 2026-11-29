@@ -14,6 +14,7 @@ import math
 import multiprocessing
 import os
 import pickle
+import subprocess
 import tempfile
 import time
 from collections.abc import Callable, Sequence
@@ -404,6 +405,17 @@ def run_phreeqc_worker(job: PhreeqcJob) -> EngineResult:
 
 def _phreeqc_pipe_worker(in_conn: Connection, out_conn: Connection) -> None:
     """Persistent spawned worker processing tiny IPC tokens referencing pickled job files."""
+    if os.name == "nt":
+        # Keep the desktop responsive and respect an inherited Idle or Below Normal class.
+        from ctypes import wintypes
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel.GetPriorityClass.argtypes = [wintypes.HANDLE]
+        kernel.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        handle = kernel.GetCurrentProcess()
+        if kernel.GetPriorityClass(handle) == subprocess.NORMAL_PRIORITY_CLASS:
+            kernel.SetPriorityClass(handle, subprocess.BELOW_NORMAL_PRIORITY_CLASS)
     while True:
         try:
             payload = in_conn.recv()
