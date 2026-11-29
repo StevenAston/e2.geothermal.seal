@@ -99,7 +99,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10d — Retry timed-out runs
 - **Depends:** T0.10a
-- **Status:** doing (Codex) — retrying the seven E0.2 timeouts with four workers and an eight-hour limit per case. Basalt 0032 already completed with the corrected solver in T0.10a.
+- **Status:** done — all seven retries reached 10 simulated years with zero clamp warnings. [Run keys and validation](docs/validation/t010d.md).
 - **Do:** rerun the 7 E0.2 cases that hit `PhreeqcTimeoutError` (5 basalt, 1 BOF slag, 1 Class C ash) with a longer wall-clock `timeout_s` first (it is outside the run key, so results stay comparable). Change solver controls (`cvode_steps`, `bad_step_max`, output-step density) only for a case where PHREEQC itself aborts with a CVODE step-limit error, and then only for that case, recording the change in its scenario.
 - **Done when:** each case completes, or its failure is diagnosed and documented.
 
