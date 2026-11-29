@@ -41,8 +41,8 @@ BATCH_SCHEMA_VERSION = "2"
 # Numerical control: CVODE sub-intervals per decade of elapsed time (T0.10a). Reported rows
 # stay at ``output_times_s``; the extra nodes let the clamp guard see each sub-interval.
 DEFAULT_INTEGRATION_STEPS_PER_DECADE = 10
-# Wall-clock limit per batch run (outside the run key). Backward-Euler kinetic runs take
-# 4-25 min under sweep load (docs/validation/t010a.md).
+# Wall-clock limit per batch run (outside the run key). Backward-Euler kinetic runs took
+# 4-26 min under sweep load; the stiffest case took 3.5 h (docs/validation/t010a.md).
 DEFAULT_BATCH_TIMEOUT_S = 3600.0
 DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
 DEFAULT_OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"

@@ -78,7 +78,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10a — Find and fix the CO₂-uptake drop anomaly
 - **Depends:** T0.10
-- **Status:** doing (claude/opus-5.5) — fix pushed (`b90393e`); awaiting CI and the last validation run before `done`.
+- **Status:** done — PHREEQC's CVODE clamp zeroed new-phase inventories (54 of 161 kinetic E0.2 runs flagged); fixed with backward Euler, sub-intervals and a clamp guard, validated on 11 reruns (`docs/validation/t010a.md`).
 - **Spec:** §7.3
 - **Do:** run `e02_kinetic_grid` olivine at 477.15 K, 10 µm, anoxic reaches 0.584 t/t at 10 d but ends at 0.0589 t/t. Find the root cause (real carbonate redissolution, gas-phase exhaustion, or a parsing/unit bug). Scan every E0.2 run for CO₂ uptake falling more than 10% below its own peak and explain each case.
 - **Done when:** the root cause is documented in `docs/validation/t010a.md`, fixed if it is a bug, and covered by a regression test; the scan's results are listed.
@@ -184,3 +184,4 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 - T0.10b/T0.10e: test CVODE order 1 with a 10⁻¹² mol new-phase tolerance on real E0.2 cases. It was the only setting that cured the T0.10a fluid-only nucleation control (`docs/validation/t010a.md` §4.3), but it has not run on a real case. (T0.10a, claude/opus-5.5)
 - T0.10e: surface T0.10a clamp warnings in `stage0-run-index.csv`. `diagnostic` keeps only the first manifest warning line, usually a PHREEQC one, so the appended "Suspected/Possible … CVODE clamp" notes are hidden. (T0.10a, claude/opus-5.5)
 - T1.x: Stage 1 cells receive supersaturated, unseeded fluid. That is the state in which backward Euler still lost new calcite in the T0.10a control (`docs/validation/t010a.md` §4.3), so PhreeqcRM steps need the same clamp check. (T0.10a, claude/opus-5.5)
+- T0.10d: add `e02_kinetic_grid_0032_basalt` to the timeout retries. At the T0.10a settings it took 12,514 s (3.5 h), beyond the 3,600 s default timeout, so it needs a longer `--timeout`. (T0.10a, claude/opus-5.5)
