@@ -136,7 +136,7 @@ $$r = \sum_m k_{25,m}\exp\left[-\frac{E_{a,m}}{R}\left(\frac{1}{T}-\frac{1}{298.
 
 - Parameters from Palandri & Kharaka (2004) unless noted; basaltic glass from Gislason & Oelkers (2003).
 - Reactive surface area from particle size: $A = 6\phi_r/(\rho d)$ per kg, where $\phi_r$ is a roughness factor (registry). Diameter sweep: 10, 50, 200 µm.
-- Secondary phases: **kinetic precipitation is required** for magnesite, quartz and chalcedony (all strongly inhibited at these temperatures, magnesite especially below about 120 °C), and for calcite where rate data allow, with a nucleation term rather than a fixed saturation-index offset. **Equilibrium precipitation is run only as an upper bound** and is always reported beside the kinetic result. A fixed saturation-index offset in EQUILIBRIUM_PHASES is not used: it holds the fluid permanently supersaturated rather than modelling nucleation and growth.
+- Secondary phases: **kinetic precipitation is required** for magnesite, quartz and chalcedony (all strongly inhibited at these temperatures, magnesite especially below about 120 °C), and for calcite where rate data allow, with a nucleation term rather than a fixed saturation-index offset. **Equilibrium precipitation is run as a paired comparison**, always reported beside the kinetic result. It bounds the extent of reaction, not solid volume: kinetic runs can leave bulkier metastable phases, and can also lag far behind equilibrium when nucleation is slow. A fixed saturation-index offset in EQUILIBRIUM_PHASES is not used: it holds the fluid permanently supersaturated rather than modelling nucleation and growth.
 - Allowed secondary phases: calcite, magnesite, siderite, amorphous silica, chalcedony, kaolinite, smectites available in the database, tobermorite and xonotlite (for pozzolanic runs), hematite and goethite. Dolomite is suppressed by default (kinetically inhibited) and enabled as a sensitivity.
 
 ### 6.4 Reagents
@@ -187,8 +187,9 @@ Per run: phase amounts over time; net solid-volume change as a fraction of initi
 
 Pass if **at least one** waste-containing mix:
 
-1. gains net solid volume of **at least 10%** of its initial solid volume within **2 years** at some temperature in 150–222 °C at 25 MPa; and
-2. gives **positive carbonate precipitation** in the E0.3 thermal step for at least one T_A → T_B pair.
+1. gains net solid volume of **at least 10%** of its initial solid volume within **2 years** at some temperature in 150–222 °C at 25 MPa, where the 2-year gain is taken as **min(kinetic, equilibrium)** for the same E0.2 case (same reagent, temperature, particle size and redox; `precipitation_model` = `kinetic` and `equilibrium` respectively). Both must reach +10%. This guards against both metastable volume inflation (kinetic above equilibrium, as in BOF slag) and slow nucleation (kinetic far below equilibrium, as in most Class C ash runs). "Equilibrium" here means the time-resolved E0.2 equilibrium-precipitation run, not the timeless E0.1 sweep.
+
+The E0.3 thermal-step deposit is **reported, not gated**: as m³ per kg of water and as kg of water needed per litre of pore filled. Stage 0 showed it is small (about 2,000–11,000 kg of water per litre), so the seal must come mainly from in-place reaction of placed solids rather than from dissolved cations carried into the hot zone.
 
 The basalt and olivine controls must reproduce published carbonation trends in direction and order of magnitude (sanity check, not a pass condition).
 
