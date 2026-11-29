@@ -1,20 +1,21 @@
 """T0.10a regression: kinetic CO₂ uptake must not collapse through PHREEQC's CVODE clamp.
 
 See docs/validation/t010a.md. PHREEQC sets a kinetic reactant to exactly zero when one
-integration interval removes more than its starting inventory; for a new phase whose growth
-area scales with its own mass, that state persists while the fluid stays supersaturated.
+integration interval removes more than its starting inventory; a new phase whose growth area
+scales with its own mass then reads zero while the fluid stays supersaturated.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import math
+import sys
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from e2seal import batch
+from e2seal import batch, sweep
 from e2seal.batch import (
     KineticClampError,
     Stage0Scenario,
@@ -27,6 +28,7 @@ from e2seal.kinetics import KineticControls, integration_times
 from e2seal.metrics import compute_batch_metrics
 from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import Registry, load_and_validate
+from e2seal.sweep import Stage0SweepSpec, run_stage0_sweep
 
 YEAR_S = 31_557_600.0
 # Stage 0 E0.2 case 0072 through one year: olivine, 204 °C, 25 MPa, 10 µm, anoxic, kinetic.
@@ -66,7 +68,7 @@ def test_default_schedule_keeps_new_magnesite_and_uptake(
         registry,
         reagents,
         results_dir=tmp_path,
-        timeout_s=1800.0,
+        timeout_s=batch.DEFAULT_BATCH_TIMEOUT_S,
     )
     table = run.selected_output
     assert table["time"].tolist() == list(OLIVINE_0072["output_times_s"])
@@ -82,6 +84,14 @@ def test_default_schedule_keeps_new_magnesite_and_uptake(
         assert table[f"dk_{name}"].tolist() == pytest.approx(expected.tolist(), abs=1e-9)
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason=(
+        "The T0.10 settings clamp case 0072 on the Windows PHREEQC build, bit for bit with the "
+        "cached Stage 0 run; the Linux build's floating-point path missed that clamp in CI "
+        "(docs/validation/t010a.md, section 3). The synthetic guard tests run everywhere."
+    ),
+)
 def test_unrefined_schedule_is_rejected_by_the_guard(
     library: tuple[Registry, ReagentLibrary], tmp_path: Path
 ) -> None:
@@ -91,7 +101,13 @@ def test_unrefined_schedule_is_rejected_by_the_guard(
         {**OLIVINE_0072, "integration_steps_per_decade": 0, "cvode_order": 5}
     )
     with pytest.raises(KineticClampError, match="secondary_magnesite"):
-        run_batch_scenario(scenario, registry, reagents, results_dir=tmp_path, timeout_s=1800.0)
+        run_batch_scenario(
+            scenario,
+            registry,
+            reagents,
+            results_dir=tmp_path,
+            timeout_s=batch.DEFAULT_BATCH_TIMEOUT_S,
+        )
     # Nothing is cached for a rejected run.
     assert not list(tmp_path.rglob("manifest.json"))
 
@@ -189,3 +205,37 @@ def test_output_rows_sum_interval_deltas(library: tuple[Registry, ReagentLibrary
     assert picked["k_secondary_calcite"].tolist() == [3.0, 10.0]
     assert picked["dk_secondary_calcite"].tolist() == [3.0, 7.0]
     assert picked["d_Siderite"].tolist() == [0.5, -0.5]
+
+
+def test_sweep_records_a_guard_rejection_as_that_case_failure(
+    library: tuple[Registry, ReagentLibrary], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The guard raises inside the parallel runner's success callback; one rejected case must
+    # not abort the sweep or lose the other case.
+    registry, reagents = library
+    write = sweep._write_batch_outputs
+
+    def reject_olivine(prepared, result, run_dir, **kwargs):  # type: ignore[no-untyped-def]
+        if prepared.scenario.reagent_id == "olivine":
+            raise KineticClampError("synthetic clamp")
+        return write(prepared, result, run_dir, **kwargs)
+
+    monkeypatch.setattr(sweep, "_write_batch_outputs", reject_olivine)
+    spec = Stage0SweepSpec(
+        id="t010a_guard",
+        name="T0.10a guard rejection",
+        experiment="E0.1",
+        reagent_ids=("basalt", "olivine"),
+        temperatures_k=(423.15,),
+        pressures_pa=("pore_pressure_base",),
+    )
+    kwargs = {"max_workers": 2, "show_progress": False}
+    result = run_stage0_sweep(
+        spec, registry, reagents, results_dir=tmp_path / "a", allow_failures=True, **kwargs
+    )
+    assert (result.manifest.succeeded_count, result.manifest.failed_count) == (1, 1)
+    failure = result.manifest.failures[0]
+    assert failure.error_type == "KineticClampError"
+    assert "olivine" in failure.scenario_id
+    with pytest.raises(KineticClampError, match="synthetic clamp"):
+        run_stage0_sweep(spec, registry, reagents, results_dir=tmp_path / "b", **kwargs)

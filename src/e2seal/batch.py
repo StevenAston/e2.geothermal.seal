@@ -687,8 +687,8 @@ def build_batch_experiment(
             blocks.kinetics,
             cvode_steps=scenario.cvode_steps,
             bad_step_max=scenario.bad_step_max,
-            # A converged backward-Euler step cannot carry a new-phase inventory past
-            # PHREEQC's zero clamp; higher BDF orders can (T0.10a).
+            # Backward Euler kept every rerun new-phase inventory clear of PHREEQC's zero
+            # clamp; higher BDF orders did not (T0.10a, docs/validation/t010a.md).
             cvode_order=scenario.cvode_order or (1 if is_kinetic_sec else 5),
         )
         reactant_names = [f"primary_{reagent.id}_{phase.name}" for phase in reagent.phases]

@@ -78,7 +78,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10a — Find and fix the CO₂-uptake drop anomaly
 - **Depends:** T0.10
-- **Status:** done — PHREEQC's CVODE clamp zeroes new-phase inventories (54 of 161 kinetic E0.2 runs flagged); fixed with backward-Euler CVODE, sub-interval integration and a clamp guard; see `docs/validation/t010a.md`.
+- **Status:** doing (claude/opus-5.5) — fix pushed (`b90393e`); awaiting CI and the last validation run before `done`.
 - **Spec:** §7.3
 - **Do:** run `e02_kinetic_grid` olivine at 477.15 K, 10 µm, anoxic reaches 0.584 t/t at 10 d but ends at 0.0589 t/t. Find the root cause (real carbonate redissolution, gas-phase exhaustion, or a parsing/unit bug). Scan every E0.2 run for CO₂ uptake falling more than 10% below its own peak and explain each case.
 - **Done when:** the root cause is documented in `docs/validation/t010a.md`, fixed if it is a bug, and covered by a regression test; the scan's results are listed.
@@ -181,3 +181,6 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 Agents add out-of-scope ideas here as one line each: what, why, which task it would touch. Steve accepts or rejects.
 
 - T0.10b: check the magnesite (and calcite) carbonate-mechanism dissolution term at 150–222 °C. Extrapolated with E_a = 62.8 kJ/mol, it gives 0.081 mol m⁻² s⁻¹ per unit a(CO₂) at 204 °C, 4×10⁷ times the Saldi growth coefficient, which makes new-phase inventories extremely stiff near Ω = 1 (root of the T0.10a clamp; `docs/validation/t010a.md`). (T0.10a, claude/opus-5.5)
+- T0.10b/T0.10e: test CVODE order 1 with a 10⁻¹² mol new-phase tolerance on real E0.2 cases. It was the only setting that cured the T0.10a fluid-only nucleation control (`docs/validation/t010a.md` §4.3), but it has not run on a real case. (T0.10a, claude/opus-5.5)
+- T0.10e: surface T0.10a clamp warnings in `stage0-run-index.csv`. `diagnostic` keeps only the first manifest warning line, usually a PHREEQC one, so the appended "Suspected/Possible … CVODE clamp" notes are hidden. (T0.10a, claude/opus-5.5)
+- T1.x: Stage 1 cells receive supersaturated, unseeded fluid. That is the state in which backward Euler still lost new calcite in the T0.10a control (`docs/validation/t010a.md` §4.3), so PhreeqcRM steps need the same clamp check. (T0.10a, claude/opus-5.5)
