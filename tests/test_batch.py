@@ -13,6 +13,7 @@ import pytest
 from typer.testing import CliRunner
 
 from e2seal.batch import (
+    DEFAULT_BATCH_TIMEOUT_S,
     DEFAULT_DB_NAME,
     DEFAULT_OVERLAY_NAME,
     BatchScenarioError,
@@ -364,7 +365,7 @@ def test_stage0_example_scenarios_execute_and_cache_cleanly(
         registry,
         reagents,
         results_dir=tmp_path,
-        timeout_s=120.0,
+        timeout_s=DEFAULT_BATCH_TIMEOUT_S,
         show_progress=False,
     )
     assert len(results) == 6

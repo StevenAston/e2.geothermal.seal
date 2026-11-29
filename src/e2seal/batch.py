@@ -13,6 +13,7 @@ from pathlib import Path
 from string import Template
 from typing import Any, Literal
 
+import numpy as np
 import pandas as pd
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -32,11 +33,17 @@ from e2seal.engine import (
     temp_k_to_phreeqc_c,
     volume_m3_to_phreeqc_l,
 )
-from e2seal.kinetics import KineticControls, build_kinetics
+from e2seal.kinetics import SECONDARY_REACTANTS, KineticControls, build_kinetics
 from e2seal.reagents import ReagentLibrary, ReagentSpec, aggregate_db_phase_moles
 from e2seal.registry import Registry
 
-BATCH_SCHEMA_VERSION = "1"
+BATCH_SCHEMA_VERSION = "2"
+# Numerical control: CVODE sub-intervals per decade of elapsed time (T0.10a). Reported rows
+# stay at ``output_times_s``; the extra nodes let the clamp guard see each sub-interval.
+DEFAULT_INTEGRATION_STEPS_PER_DECADE = 10
+# Wall-clock limit per batch run (outside the run key). Backward-Euler kinetic runs take
+# 4-25 min under sweep load (docs/validation/t010a.md).
+DEFAULT_BATCH_TIMEOUT_S = 3600.0
 DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
 DEFAULT_OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"
 
@@ -112,6 +119,55 @@ class BatchScenarioError(ValueError):
     """Raised when a Stage 0 scenario file is invalid or references missing assets."""
 
 
+class KineticClampError(PhreeqcExecutionError):
+    """A material new-phase inventory emptied while supersaturated (T0.10a)."""
+
+
+# Numerical tolerances for the T0.10a clamp guard. A visible clamp losing less than this
+# fraction of the initial solid volume is logged rather than fatal (Gate 0 tests a 10% gain).
+CLAMP_VOLUME_TOLERANCE = 1.0e-3
+# Screening threshold: an inventory of exactly zero above this SI is flagged as a possible
+# hidden clamp (the endpoint SI alone does not prove supersaturation lasted the interval).
+CLAMP_HIDDEN_SI = 1.0
+
+
+def check_secondary_clamps(
+    table: pd.DataFrame, molar_volumes_m3_per_mol: dict[str, float], initial_volume_m3: float
+) -> list[str]:
+    """Flag new-phase inventories that PHREEQC's CVODE clamp has emptied (T0.10a).
+
+    Only the clamp of an over-depleted reactant (kinetics.cpp, ``M < 0``) sets an inventory to
+    exactly zero, and these rate laws only precipitate at SI > 0. A *visible* clamp falls from
+    > 0 to exactly 0 at SI > 0; a genuine exhaustion followed by resupersaturation in the same
+    interval looks the same, so only a material loss raises ``KineticClampError``. A possible
+    *hidden* clamp leaves exactly 0 at SI > ``CLAMP_HIDDEN_SI``, as when a phase nucleates and
+    is emptied within one interval; it is logged for verification, since its size is unknown.
+    """
+    notes: list[str] = []
+    times = pd.to_numeric(table["time"]).to_numpy(dtype=float)
+    for name, phase in SECONDARY_REACTANTS.items():
+        k_col, si_col = f"k_{name}", f"si_{phase}"
+        if k_col not in table.columns or si_col not in table.columns:
+            continue
+        # New phases start empty, so prepend the zero inventory at t = 0.
+        moles = np.concatenate(([0.0], pd.to_numeric(table[k_col]).to_numpy(dtype=float)))
+        si = pd.to_numeric(table[si_col]).to_numpy(dtype=float)
+        for row in np.flatnonzero((moles[1:] == 0.0) & (si > 0.0)):
+            where = f"{name} = 0 at t = {times[row]:.6g} s with SI({phase}) = {si[row]:+.3g}"
+            if moles[row] > 0.0:
+                lost = moles[row] * molar_volumes_m3_per_mol[name] / initial_volume_m3
+                note = (
+                    f"Suspected CVODE clamp: {where} after {moles[row]:.6g} mol, {lost:.3g} "
+                    "of the initial solid volume (docs/validation/t010a.md)"
+                )
+                if lost >= CLAMP_VOLUME_TOLERANCE:
+                    raise KineticClampError(note)
+                notes.append(note)
+            elif si[row] > CLAMP_HIDDEN_SI:
+                notes.append(f"Possible hidden CVODE clamp: {where} (docs/validation/t010a.md)")
+    return notes
+
+
 class Stage0Scenario(BaseModel):
     """Validated Stage 0 batch experiment configuration (SI units and solver controls)."""
 
@@ -136,6 +192,10 @@ class Stage0Scenario(BaseModel):
     tolerance_mol: float = 1.0e-8
     cvode_steps: int = 500
     bad_step_max: int = 5000
+    integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
+    # Maximum CVODE BDF order; None selects 1 (backward Euler) when new phases are kinetic
+    # (T0.10a, docs/validation/t010a.md) and PHREEQC's default 5 otherwise.
+    cvode_order: int | None = Field(default=None, ge=1, le=5)
     database: str = DEFAULT_DB_NAME
     overlay: str | None = DEFAULT_OVERLAY_NAME
     registry_overrides: dict[str, float] = Field(default_factory=dict)
@@ -247,6 +307,8 @@ class PreparedBatchRun:
     overlay_path: Path | None
     database_sha256: str
     overlay_sha256: str | None
+    # KINETICS steps reported as output rows (E0.2/E0.5); the others are integration nodes.
+    output_steps: tuple[int, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -407,6 +469,7 @@ def _augment_kinetics_with_traces_and_cvode(
     *,
     cvode_steps: int,
     bad_step_max: int,
+    cvode_order: int,
 ) -> str:
     updated = kinetics_text
     for phase in reagent.phases:
@@ -443,7 +506,8 @@ def _augment_kinetics_with_traces_and_cvode(
 
     return updated.replace(
         "-cvode true",
-        f"-cvode true\n    -cvode_steps {cvode_steps}\n    -bad_step_max {bad_step_max}",
+        f"-cvode true\n    -cvode_steps {cvode_steps}\n    -bad_step_max {bad_step_max}"
+        f"\n    -cvode_order {cvode_order}",
         1,
     )
 
@@ -555,6 +619,7 @@ def build_batch_experiment(
         "redox": scenario.redox,
         "suppress_dolomite": scenario.suppress_dolomite,
     }
+    output_steps: tuple[int, ...] | None = None
 
     if scenario.experiment == "E0.1":
         assert scenario.temperature_k is not None
@@ -605,6 +670,7 @@ def build_batch_experiment(
         controls = KineticControls(
             output_times_s=scenario.output_times_s,
             tolerance_mol=scenario.tolerance_mol,
+            steps_per_decade=scenario.integration_steps_per_decade,
         )
         blocks = build_kinetics(
             eff_reg,
@@ -614,12 +680,16 @@ def build_batch_experiment(
             kinetic_secondaries=is_kinetic_sec,
         )
         used_ids.update(blocks.parameter_ids)
+        output_steps = blocks.output_steps
         kinetics_block = _augment_kinetics_with_traces_and_cvode(
             reagent,
             scenario.solid_water_ratio,
             blocks.kinetics,
             cvode_steps=scenario.cvode_steps,
             bad_step_max=scenario.bad_step_max,
+            # A converged backward-Euler step cannot carry a new-phase inventory past
+            # PHREEQC's zero clamp; higher BDF orders can (T0.10a).
+            cvode_order=scenario.cvode_order or (1 if is_kinetic_sec else 5),
         )
         reactant_names = [f"primary_{reagent.id}_{phase.name}" for phase in reagent.phases]
         if is_kinetic_sec:
@@ -738,7 +808,42 @@ def build_batch_experiment(
         overlay_path=ov_path,
         database_sha256=db_sha,
         overlay_sha256=ov_sha,
+        output_steps=output_steps,
     )
+
+
+def _select_output_rows(table: pd.DataFrame, prepared: PreparedBatchRun) -> pd.DataFrame:
+    """Keep the requested output rows of a sub-stepped kinetic run, at the exact requested times."""
+    assert prepared.output_steps is not None
+    wanted = list(prepared.scenario.output_times_s)
+    rows = table.set_index(pd.to_numeric(table["step"]).astype(int), drop=False)
+    missing = [s for s in prepared.output_steps if s not in rows.index]
+    if missing:
+        raise PhreeqcExecutionError(f"Kinetic run ended before output steps {missing}")
+    steps = list(prepared.output_steps)
+    picked = rows.loc[steps].reset_index(drop=True)
+    times = pd.to_numeric(picked["time"]).tolist()
+    if not all(math.isclose(t, w, rel_tol=1e-9) for t, w in zip(times, wanted, strict=True)):
+        raise PhreeqcExecutionError(f"Kinetic output times {times} differ from {wanted}")
+    # PHREEQC sums the sub-interval durations; restore the exact requested times.
+    picked["time"] = wanted
+    # dk_X and d_X are per-step changes in k_X and X: sum them over each requested interval.
+    for col in picked.columns:
+        state = f"k_{col[3:]}" if col.startswith("dk_") else col[2:] if col.startswith("d_") else ""
+        if state in picked.columns:
+            total = pd.to_numeric(rows[col]).sort_index().cumsum().loc[steps]
+            picked[col] = total.diff().fillna(total.iloc[0]).to_numpy()
+    return picked
+
+
+def _secondary_molar_volumes(prepared: PreparedBatchRun, table: pd.DataFrame) -> dict[str, float]:
+    return {
+        name: float(
+            prepared.used_parameters[f"kin.{name.removeprefix('secondary_')}.molar_volume"]["value"]
+        )
+        for name in SECONDARY_REACTANTS
+        if f"k_{name}" in table.columns
+    }
 
 
 def _git_state(cwd: Path | None = None) -> tuple[str, bool]:
@@ -789,6 +894,15 @@ def _write_batch_outputs(
         react_rows = table[table["state"] == "react"].reset_index(drop=True)
         if not react_rows.empty:
             table = react_rows
+    clamp_notes: list[str] = []
+    if prepared.output_steps is not None:
+        # Check every integration node before discarding the intermediate ones.
+        clamp_notes = check_secondary_clamps(
+            table,
+            _secondary_molar_volumes(prepared, table),
+            prepared.initial_solid_volume_m3_per_kgw,
+        )
+        table = _select_output_rows(table, prepared)
 
     ionic_vals = pd.to_numeric(table["mu"], errors="coerce") if "mu" in table.columns else None
     max_ionic = (
@@ -839,7 +953,7 @@ def _write_batch_outputs(
         engine_versions=result.versions,
         max_ionic_strength=max_ionic,
         high_ionic_strength_warning=max_ionic > 1.0,
-        warnings=result.warnings.strip(),
+        warnings="\n".join([result.warnings.strip(), *clamp_notes]).strip(),
         output_files=output_files,
     )
     manifest_path.write_text(manifest.model_dump_json(indent=2) + "\n", encoding="utf-8")
@@ -896,7 +1010,7 @@ def run_batch_scenarios(
     thermo_dir: Path | None = None,
     force: bool = False,
     max_workers: int | None = None,
-    timeout_s: float | None = 120.0,
+    timeout_s: float | None = DEFAULT_BATCH_TIMEOUT_S,
     show_progress: bool = True,
 ) -> list[BatchRunResult]:
     """Execute one or more Stage 0 batch scenarios with cache reuse, timeout, and progress bar."""
@@ -948,7 +1062,7 @@ def run_batch_scenario(
     results_dir: Path = Path("results"),
     thermo_dir: Path | None = None,
     force: bool = False,
-    timeout_s: float | None = 120.0,
+    timeout_s: float | None = DEFAULT_BATCH_TIMEOUT_S,
 ) -> BatchRunResult:
     """Execute (or return cached) one Stage 0 batch experiment and write outputs."""
     return run_batch_scenarios(

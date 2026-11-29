@@ -40,7 +40,7 @@ from e2seal.units import (
     pascal_to_bar,
 )
 
-ENGINE_SCHEMA_VERSION = "2"
+ENGINE_SCHEMA_VERSION = "3"
 
 _TT_EMPTY = 0
 _TT_ERROR = 1
