@@ -69,3 +69,22 @@ if __name__ == "__main__":
         (target / f"{scenario.id}.yaml").write_text(
             yaml.safe_dump(scenario.model_dump(mode="json"), sort_keys=False), encoding="utf-8"
         )
+        # Sample the experimental durations directly. The production grid has a
+        # single interval from day 10 to day 100, over which uptake can change.
+        days = {
+            "e02_kinetic_grid_0004_basalt": (60,),
+            "e02_kinetic_grid_0064_olivine": (14, 28, 56),
+        }.get(scenario.id)
+        if days:
+            times = tuple(t for t in scenario.output_times_s if t <= 10 * 86400)
+            timed = scenario.model_copy(
+                update={
+                    "id": f"{scenario.id}_experiment_times",
+                    "output_times_s": times + tuple(d * 86400.0 for d in days),
+                }
+            )
+            benchmark = target.parent / "experiment_times"
+            benchmark.mkdir(exist_ok=True)
+            (benchmark / f"{timed.id}.yaml").write_text(
+                yaml.safe_dump(timed.model_dump(mode="json"), sort_keys=False), encoding="utf-8"
+            )
