@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
+from e2seal.batch import DEFAULT_BATCH_TIMEOUT_S
 from e2seal.cli import app
 from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import Registry, load_and_validate
@@ -213,7 +214,7 @@ def test_render_stage0_end_to_end_synthetic_and_cli(
             reagents,
             results_dir=res_dir,
             max_workers=2,
-            timeout_s=120.0,
+            timeout_s=DEFAULT_BATCH_TIMEOUT_S,
             show_progress=False,
         )
 

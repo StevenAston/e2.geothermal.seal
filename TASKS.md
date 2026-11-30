@@ -69,12 +69,51 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 - **Do:** scenario expansion, capped process pool, result caching by input hash.
 - **Done when:** a 20-run sweep uses at most half the logical CPUs by default; a rerun makes zero PHREEQC calls; results are identical with 1 worker and with N workers.
 
-### T0.10 — Stage 0 runs and report — CHECKPOINT 2
+### T0.10 — Stage 0 runs and report
 - **Depends:** T0.8, T0.9
-- **Status:** review — Stage 0 sweeps (E0.1–E0.5; 905/912 completed, 7 high-T anoxic timeouts logged), Gate 0 evaluation, PNG/SVG figures, manifest traceability, and reports/stage0.md complete.
+- **Status:** done (set by Steve, 2026-11-28; the review moves to T0.10e) — Stage 0 sweeps (E0.1–E0.5; 905/912 completed, 7 high-T anoxic timeouts logged), Gate 0 evaluation, PNG/SVG figures, manifest traceability, and reports/stage0.md complete.
 - **Spec:** §7.2–§7.5
 - **Do:** run the full E0.1–E0.5 grids; write `reports/stage0.md` with figures, the Gate 0 evaluation and the provenance table.
 - **Done when:** every figure traces to a run manifest, and the Gate 0 section states pass or fail against §7.4 with the supporting numbers.
+
+### T0.10a — Find and fix the CO₂-uptake drop anomaly
+- **Depends:** T0.10
+- **Status:** done — PHREEQC's CVODE clamp zeroed new-phase inventories (54 of 161 kinetic E0.2 runs flagged); fixed with backward Euler, sub-intervals and a clamp guard, validated on 11 reruns (`docs/validation/t010a.md`).
+- **Spec:** §7.3
+- **Do:** run `e02_kinetic_grid` olivine at 477.15 K, 10 µm, anoxic reaches 0.584 t/t at 10 d but ends at 0.0589 t/t. Find the root cause (real carbonate redissolution, gas-phase exhaustion, or a parsing/unit bug). Scan every E0.2 run for CO₂ uptake falling more than 10% below its own peak and explain each case.
+- **Done when:** the root cause is documented in `docs/validation/t010a.md`, fixed if it is a bug, and covered by a regression test; the scan's results are listed.
+
+### T0.10b — Kinetic sensitivity and plausibility checks
+- **Depends:** T0.10a
+- **Status:** todo
+- **Spec:** §6.3, §7.2
+- **Do:** for BOF slag, Class C ash, olivine and basalt at 150 °C and 204 °C (50 µm, anoxic), rerun E0.2 with nucleation prefactor ×10⁻² and ×10², and barrier ×0.5 and ×2. Explain why Class C passes at 50 µm but not at 10 µm or 200 µm. Compare basalt and olivine uptake against the published experimental range (Rosenbauer et al. 2012; Garcia et al. 2010) and state whether the model needs a passivation or rate correction.
+- **Done when:** `docs/validation/t010b.md` tabulates how much each 2-year volume gain and CO₂ uptake moves under each perturbation, explains the Class C size result, and states a recommendation on passivation.
+
+### T0.10c — Trace-metal sinks
+- **Depends:** T0.10a
+- **Status:** todo
+- **Spec:** §6.4, §7.3
+- **Do:** Thermoddem V1.10 has no surface-complexation data and `phreeqc.dat` lacks Cr, V, Ni, As and Se, so build a sourced Dzombak & Morel (1990) hydrous-ferric-oxide (HFO) SURFACE overlay in `data/thermo/`, written against Thermoddem's exact aqueous master species (Cr(III) and chromate, vanadate, Ni²⁺, arsenite and arsenate, selenite and selenate). Every reaction needs provenance; species with no published HFO constants are listed, not guessed. Tie HFO site counts to **newly precipitated secondary iron (oxyhydr)oxide** (kinetic or equilibrium goethite, or ferrihydrite if the database has it), not to unreacted primary hematite or wüstite in the waste. Rerun the E0.5 waste cases with and without sorption; bump the engine schema version.
+- **Done when:** peak concentrations are reported with and without sinks, in mol/kgw and mg/kgw (molality × molar mass; no solution-density conversion); the report states that oxygen-free placement is a design requirement for BOF slag if oxic Cr(VI) remains above the anoxic case by orders of magnitude.
+
+### T0.10d — Retry timed-out runs
+- **Depends:** T0.10a
+- **Status:** done — all seven retries reached 10 simulated years with zero clamp warnings. [Run keys and validation](docs/validation/t010d.md).
+- **Do:** rerun the 7 E0.2 cases that hit `PhreeqcTimeoutError` (5 basalt, 1 BOF slag, 1 Class C ash) with a longer wall-clock `timeout_s` first (it is outside the run key, so results stay comparable). Change solver controls (`cvode_steps`, `bad_step_max`, output-step density) only for a case where PHREEQC itself aborts with a CVODE step-limit error, and then only for that case, recording the change in its scenario.
+- **Done when:** each case completes, or its failure is diagnosed and documented.
+
+### T0.10e — Clean rerun and revised Stage 0 report — CHECKPOINT 2
+- **Depends:** T0.10b, T0.10c, T0.10d
+- **Status:** todo
+- **Spec:** §7.3, §7.4, §7.5
+- **Do:** rerun all Stage 0 sweeps from a clean, committed tree with `--force` (cached manifests otherwise keep their old `git_dirty: true`). Revise `reports/stage0.md`: use equilibrium (stable-assemblage) volume as the conservative gate basis and stop calling it an upper bound on volume; express E0.3 deposits also as kg of water per litre of pore filled; add the T0.10a–T0.10c findings; re-evaluate Gate 0 against the revised §7.4 (minimum of kinetic and equilibrium 2-year gain).
+- **Done when:** every run in `stage0-run-index.csv` has `git_dirty = False`, and the revised report and Gate 0 evaluation are complete.
+
+### G0 — Gate 0 review (Steve) — CHECKPOINT 2 (decided before T0.11 starts)
+- **Depends:** T0.10e
+- **Status:** todo
+- **Done when:** Steve records go or no-go here. No-go ends the project or triggers a rescope.
 
 ### T0.11 — Preprint package — CHECKPOINT 2
 - **Depends:** G0 (Steve's go/no-go comes before any drafting; if Gate 0 fails, Steve decides whether a negative-result preprint is written)
@@ -82,11 +121,6 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 - **Spec:** §5.6, §7.5
 - **Do:** preprint draft in `docs/preprint/`, `CITATION.cff` (ORCID 0009-0001-0772-9932), `.zenodo.json`.
 - **Done when:** Steve approves the draft for upload to Zenodo.
-
-### G0 — Gate 0 review (Steve) — CHECKPOINT 2 (decided before T0.11 starts)
-- **Depends:** T0.10
-- **Status:** todo
-- **Done when:** Steve records go or no-go here. No-go ends the project or triggers a rescope.
 
 ---
 
@@ -146,4 +180,8 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 Agents add out-of-scope ideas here as one line each: what, why, which task it would touch. Steve accepts or rejects.
 
-_(none yet)_
+- T0.10b: check the magnesite (and calcite) carbonate-mechanism dissolution term at 150–222 °C. Extrapolated with E_a = 62.8 kJ/mol, it gives 0.081 mol m⁻² s⁻¹ per unit a(CO₂) at 204 °C, 4×10⁷ times the Saldi growth coefficient, which makes new-phase inventories extremely stiff near Ω = 1 (root of the T0.10a clamp; `docs/validation/t010a.md`). (T0.10a, claude/opus-5.5)
+- T0.10b/T0.10e: test CVODE order 1 with a 10⁻¹² mol new-phase tolerance on real E0.2 cases. It was the only setting that cured the T0.10a fluid-only nucleation control (`docs/validation/t010a.md` §4.3), but it has not run on a real case. (T0.10a, claude/opus-5.5)
+- T0.10e: surface T0.10a clamp warnings in `stage0-run-index.csv`. `diagnostic` keeps only the first manifest warning line, usually a PHREEQC one, so the appended "Suspected/Possible … CVODE clamp" notes are hidden. (T0.10a, claude/opus-5.5)
+- T1.x: Stage 1 cells receive supersaturated, unseeded fluid. That is the state in which backward Euler still lost new calcite in the T0.10a control (`docs/validation/t010a.md` §4.3), so PhreeqcRM steps need the same clamp check. (T0.10a, claude/opus-5.5)
+- T0.10d: add `e02_kinetic_grid_0032_basalt` to the timeout retries. At the T0.10a settings it took 12,514 s (3.5 h), beyond the 3,600 s default timeout, so it needs a longer `--timeout`. (T0.10a, claude/opus-5.5)

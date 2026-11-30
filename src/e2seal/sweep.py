@@ -13,11 +13,14 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from e2seal.batch import (
+    DEFAULT_BATCH_TIMEOUT_S,
     DEFAULT_DB_NAME,
+    DEFAULT_INTEGRATION_STEPS_PER_DECADE,
     DEFAULT_OVERLAY_NAME,
     DEFAULT_STAGE0_OUTPUT_TIMES_S,
     BatchRunResult,
     ExperimentId,
+    KineticClampError,
     PrecipitationModel,
     PreparedBatchRun,
     RedoxMode,
@@ -100,6 +103,8 @@ class Stage0SweepSpec(BaseModel):
     tolerance_mol: float = 1.0e-8
     cvode_steps: int = 500
     bad_step_max: int = 5000
+    integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
+    cvode_order: int | None = Field(default=None, ge=1, le=5)
     database: str = DEFAULT_DB_NAME
     overlay: str | None = DEFAULT_OVERLAY_NAME
     registry_overrides: dict[str, float] = Field(default_factory=dict)
@@ -354,6 +359,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     tolerance_mol=sweep.tolerance_mol,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
+                    integration_steps_per_decade=sweep.integration_steps_per_decade,
+                    cvode_order=sweep.cvode_order,
                     database=sweep.database,
                     overlay=sweep.overlay,
                     registry_overrides=sweep.registry_overrides,
@@ -390,6 +397,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     tolerance_mol=sweep.tolerance_mol,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
+                    integration_steps_per_decade=sweep.integration_steps_per_decade,
+                    cvode_order=sweep.cvode_order,
                     database=sweep.database,
                     overlay=sweep.overlay,
                     registry_overrides=sweep.registry_overrides,
@@ -473,7 +482,7 @@ def run_stage0_sweep(
     thermo_dir: Path | None = None,
     force: bool = False,
     max_workers: int | None = None,
-    timeout_s: float | None = 120.0,
+    timeout_s: float | None = DEFAULT_BATCH_TIMEOUT_S,
     allow_failures: bool = False,
     show_progress: bool = True,
 ) -> SweepRunResult:
@@ -499,12 +508,16 @@ def run_stage0_sweep(
 
     failures: list[SweepFailureRecord] = []
     if pending:
+        rejected: dict[int, KineticClampError] = {}
 
         def save_completed(job_index: int, result: EngineResult) -> None:
             scenario_index, prepared, run_dir = pending[job_index]
-            run_slots[scenario_index] = _write_batch_outputs(
-                prepared, result, run_dir, git_state=git_state
-            )
+            try:
+                run_slots[scenario_index] = _write_batch_outputs(
+                    prepared, result, run_dir, git_state=git_state
+                )
+            except KineticClampError as exc:  # recorded as this case's failure below
+                rejected[job_index] = exc
 
         jobs = [
             PhreeqcJob(
@@ -523,7 +536,8 @@ def run_stage0_sweep(
             on_success=save_completed,
         )
         executed_count = len(pending)
-        for (idx, prep, _), outcome in zip(pending, outcomes, strict=True):
+        for job_index, ((idx, prep, _), outcome) in enumerate(zip(pending, outcomes, strict=True)):
+            outcome = rejected.get(job_index, outcome)
             if isinstance(outcome, PhreeqcExecutionError):
                 if not allow_failures:
                     raise outcome

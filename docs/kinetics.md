@@ -40,6 +40,10 @@ The seeded growth rate acts on surviving grains of the same mineral plus new sol
 
 The kinetic library returns primary-only blocks when a scenario requests equilibrium secondary precipitation as an upper bound. The batch builder supplies that equilibrium assemblage. The two outputs should be evaluated together in the stage 0 experiments.
 
+## Integration
+
+Because growth area is proportional to new mass, new-phase inventories are numerically fragile. PHREEQC sets any kinetic reactant to exactly zero once one integration interval removes more than its starting inventory. For a new phase that removes its growth area, so the phase stays at a reported zero while the fluid remains supersaturated. Batch runs with kinetic new phases therefore integrate with backward Euler (CVODE maximum order 1), in 10 equal-ratio sub-intervals per decade of elapsed time. A guard fails any run that still loses a material new-phase inventory this way. The causes, the tests and the remaining risk are in the [T0.10a validation note](validation/t010a.md).
+
 ## Verification
 
 The acceptance tests execute the rendered blocks with the selected Thermoddem database and pressure overlay. The [reference flux fixture](../tests/fixtures/primary_flux_ph3.csv) is the arithmetic sum of the tabulated Arrhenius terms at pH 3, unit area and negligible saturation and dissolved CO₂. The tests measure initial slopes from PHREEQC mole transfer at 25 °C and 200 °C. Separate cases cover dissolved-Al inhibition of glass, aqueous CO₂, all four initially unseeded and seeded products, near-equilibrium rates and redissolution. The 1% acceptance tolerance applies to implementation of the specified laws. Experimental uncertainty in the underlying coefficients is larger.

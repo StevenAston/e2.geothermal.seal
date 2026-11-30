@@ -20,12 +20,19 @@ GAS_CONSTANT = 8.31446261815324  # J/(mol K), N_A * k_B (SI defining constants)
 
 
 class KineticControls(BaseModel):
-    """Absolute elapsed output times from the beginning of a run."""
+    """Absolute elapsed output times from the beginning of a run.
+
+    ``steps_per_decade`` > 0 ends the first CVODE interval at ``integration_anchor_s`` (or the
+    first output, if earlier) and splits every later interval into equal-ratio sub-intervals,
+    at least that many per decade of elapsed time (T0.10a).
+    """
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, frozen=True)
     output_times_s: tuple[PositiveFloat, ...] = Field(min_length=1)
     tolerance_mol: PositiveFloat = 1e-10
     cell: int = Field(default=1, gt=0, strict=True)
+    steps_per_decade: int = Field(default=0, ge=0, strict=True)
+    integration_anchor_s: PositiveFloat = 1.0
 
     @field_validator("output_times_s")
     @classmethod
@@ -37,11 +44,38 @@ class KineticControls(BaseModel):
 
 @dataclass(frozen=True)
 class KineticBlocks:
-    """Insert rates and kinetics into the input and retain parameter IDs for the manifest."""
+    """Insert rates and kinetics into the input and retain parameter IDs for the manifest.
+
+    ``output_steps`` holds the 1-based KINETICS step at each requested output time.
+    """
 
     rates: str
     kinetics: str
     parameter_ids: tuple[str, ...]
+    output_steps: tuple[int, ...]
+
+
+def integration_times(controls: KineticControls) -> tuple[tuple[float, ...], tuple[int, ...]]:
+    """Return elapsed times at the end of each CVODE interval and the steps of requested outputs.
+
+    Sub-intervals give the T0.10a clamp guard every node to inspect and shorten backward-Euler
+    CVODE runs; on their own they do not prevent PHREEQC's clamp (docs/validation/t010a.md).
+    """
+    nodes = controls.output_times_s
+    if controls.steps_per_decade and controls.integration_anchor_s < nodes[0]:
+        nodes = (controls.integration_anchor_s, *nodes)
+    requested = set(controls.output_times_s)
+    times: list[float] = []
+    steps: list[int] = []
+    for start, end in pairwise((0.0, *nodes)):
+        n = 1
+        if start > 0 and controls.steps_per_decade:
+            n = max(1, math.ceil(controls.steps_per_decade * math.log10(end / start)))
+        times.extend(start * (end / start) ** (j / n) for j in range(1, n))
+        times.append(end)
+        if end in requested:
+            steps.append(len(times))
+    return tuple(times), tuple(steps)
 
 
 def _positive(value: float, name: str) -> float:
@@ -107,6 +141,8 @@ _SECONDARIES = {
     "Quartz(alpha)": "quartz",
     "Chalcedony": "chalcedony",
 }
+# Kinetic reactant name -> database phase for each newly precipitated product.
+SECONDARY_REACTANTS = {f"secondary_{profile}": phase for phase, profile in _SECONDARIES.items()}
 
 
 class _Parameters:
@@ -269,7 +305,8 @@ def build_kinetics(
 
     if not solids:
         raise ValueError("KINETICS needs a primary or secondary reactant")
-    durations = [str(b - a) for a, b in pairwise((0.0, *controls.output_times_s))]
+    times, output_steps = integration_times(controls)
+    durations = [str(b - a) for a, b in pairwise((0.0, *times))]
     return KineticBlocks(
         rates=_template("rates.pqi").substitute(programs="\n".join(programs)),
         kinetics=_template("kinetics.pqi").substitute(
@@ -278,4 +315,5 @@ def build_kinetics(
             durations=" ".join(durations),
         ),
         parameter_ids=tuple(sorted(params.ids)),
+        output_steps=output_steps,
     )

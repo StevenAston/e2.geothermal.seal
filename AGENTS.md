@@ -61,7 +61,7 @@ Python 3.12 simulation study of a CO₂-cured mineral seal between stacked EGS r
 - **SELECTED_OUTPUT columns** change with the input; parse by header name, never by position.
 - **Windows multiprocessing** uses spawn: worker functions must be top-level and picklable, and each worker loads its own IPhreeqc instance.
 - **IPhreeqc library path** differs between Windows and Linux; resolve it in `e2seal.engine` only.
-- **Equilibrium precipitation overstates sealing**: magnesite, quartz and chalcedony precipitate kinetically (SPEC §6.3); equilibrium runs are an upper bound only. Never use a fixed saturation-index offset to stand in for nucleation.
+- **Equilibrium precipitation overstates sealing**: magnesite, quartz and chalcedony precipitate kinetically (SPEC §6.3); equilibrium runs are a paired comparison, not an upper bound on volume, and Gate 0 uses the minimum of the two (SPEC §7.4). Never use a fixed saturation-index offset to stand in for nucleation.
 - **Stock databases may treat CO₂ as an ideal gas** at high pressure: check Peng–Robinson constants and `-Vm` data before trusting any run above 10 MPa (SPEC §6.1).
 - **Stage 1 chemistry is stateful in PhreeqcRM**: never rebuild solution or kinetic state from text between time steps.
 - **Dolomite** is kinetically inhibited at these temperatures; it is suppressed by default (SPEC §6.3).

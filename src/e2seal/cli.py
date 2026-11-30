@@ -9,6 +9,7 @@ import typer
 
 from e2seal import __version__
 from e2seal.batch import (
+    DEFAULT_BATCH_TIMEOUT_S,
     BatchRunResult,
     BatchScenarioError,
     build_batch_experiment,
@@ -216,7 +217,7 @@ def batch_run(
             min=0.0,
             help="Per-scenario PHREEQC timeout in seconds (0 disables timeout).",
         ),
-    ] = 120.0,
+    ] = DEFAULT_BATCH_TIMEOUT_S,
     no_progress: Annotated[
         bool,
         typer.Option("--no-progress", help="Disable progress bar output."),
@@ -321,7 +322,7 @@ def batch_sweep(
             min=0.0,
             help="Per-scenario PHREEQC timeout in seconds (0 disables timeout).",
         ),
-    ] = 120.0,
+    ] = DEFAULT_BATCH_TIMEOUT_S,
     allow_failures: Annotated[
         bool,
         typer.Option(
