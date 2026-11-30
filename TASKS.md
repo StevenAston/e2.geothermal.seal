@@ -85,7 +85,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10b — Kinetic sensitivity and plausibility checks
 - **Depends:** T0.10a
-- **Status:** doing (Codex) — testing nucleation sensitivity and the Class C particle-size result with the corrected Stage 0 solver.
+- **Status:** done — [77 verified cases](docs/validation/t010b.md) cover all 32 nucleation perturbations, 18 passing Class C volume pairs and matched-duration experimental controls. Early uptake needs calibration.
 - **Spec:** §6.3, §7.2
 - **Do:** for BOF slag, Class C ash, olivine and basalt at 150 °C and 204 °C (50 µm, anoxic), rerun E0.2 with nucleation prefactor ×10⁻² and ×10², and barrier ×0.5 and ×2. Explain why Class C passes at 50 µm but not at 10 µm or 200 µm. Compare basalt and olivine uptake against the published experimental range (Rosenbauer et al. 2012; Garcia et al. 2010) and state whether the model needs a passivation or rate correction.
 - **Done when:** `docs/validation/t010b.md` tabulates how much each 2-year volume gain and CO₂ uptake moves under each perturbation, explains the Class C size result, and states a recommendation on passivation.
