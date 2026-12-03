@@ -57,6 +57,8 @@ def summarise(sweep_id: str, results_dir: Path) -> tuple[pd.DataFrame, pd.DataFr
             "git_commit": manifest.git_commit,
             "git_dirty": manifest.git_dirty,
             "trace_sorption": scenario["trace_sorption"],
+            "sorption_site_basis": scenario["sorption_site_basis"],
+            "registry_overrides": json.dumps(scenario["registry_overrides"], sort_keys=True),
             **{key: manifest.resolved_inputs[key] for key in CASE if key != "reagent_id"},
             "reagent_id": manifest.reagent_id,
             "final_pH": summary.final_pH,

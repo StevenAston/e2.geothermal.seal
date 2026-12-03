@@ -1,0 +1,32 @@
+schema_version: "1"
+id: e05_trace_sinks_bof_hematite_2
+name: "E0.5 BOF slag sink sensitivity, hematite surface area 2 m^2/g (T0.10c)"
+experiment: E0.5
+description: "T0.10c: BOF slag with Dzombak-Morel sites rescaled to a hematite specific surface area of 2 m^2/g, the bottom of the cited range, as a registry override (4 temperatures x 3 particle diameters x 2 redox modes = 24 runs)."
+reagent_ids:
+  - bof_slag
+temperatures_k:
+  - temp_a_cooled
+  - 423.15
+  - temp_a_initial
+  - temp_b_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 1.0e-5
+  - 5.0e-5
+  - 2.0e-4
+redox_modes:
+  - anoxic
+  - oxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+trace_sorption_options:
+  - true
+sorption_site_basis: hematite
+registry_overrides:
+  trace.hematite.specific_surface_area: 2000.0

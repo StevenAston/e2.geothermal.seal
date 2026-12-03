@@ -62,6 +62,9 @@ def test_canonical_stage0_sweep_grids_validate_and_expand(
         "e02_kinetic_grid.yaml": 336,
         "e03_thermal_step_grid.yaml": 63,
         "e04_cooling_step_grid.yaml": 9,
+        "e05_trace_sinks.yaml": 192,
+        "e05_trace_sinks_bof_hematite_2.yaml": 24,
+        "e05_trace_sinks_bof_hematite_90.yaml": 24,
     }
     sweep_files = sorted(SWEEPS_DIR.glob("*.yaml"))
     assert [p.name for p in sweep_files] == sorted(expected_counts)
@@ -264,7 +267,7 @@ def test_sweep_allow_failures_and_cli_and_unit_isolation(
     runner = CliRunner()
     val = runner.invoke(app, ["validate"])
     assert val.exit_code == 0, val.output
-    assert "4 sweeps" in val.output
+    assert "7 sweeps" in val.output
 
     small_sweep_yaml = tmp_path / "cli_sweep.yaml"
     small_sweep_yaml.write_text(

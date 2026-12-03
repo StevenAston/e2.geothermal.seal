@@ -24,6 +24,7 @@ from e2seal.batch import (
     PrecipitationModel,
     PreparedBatchRun,
     RedoxMode,
+    SorptionSiteBasis,
     Stage0Scenario,
     _git_state,
     _try_load_cached,
@@ -100,6 +101,7 @@ class Stage0SweepSpec(BaseModel):
     precipitation_models: tuple[PrecipitationModel, ...] = ("kinetic",)
     suppress_dolomite_options: tuple[bool, ...] = (True,)
     trace_sorption_options: tuple[bool, ...] = (False,)
+    sorption_site_basis: SorptionSiteBasis = "hfo"
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
     cvode_steps: int = 500
@@ -373,6 +375,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     precipitation_model=pmodel,
                     suppress_dolomite=supp_dol,
                     trace_sorption=sorption,
+                    sorption_site_basis=sweep.sorption_site_basis,
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
                     cvode_steps=sweep.cvode_steps,

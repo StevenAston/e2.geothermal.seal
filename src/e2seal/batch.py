@@ -53,6 +53,9 @@ TRACE_SORPTION_OVERLAY_NAME = "hfo_dzombak_morel_overlay.dat"
 # phase is the equilibrium secondary Hematite; Goethite never forms (docs/validation/t010c.md).
 SORPTION_HOST_PHASE = "Hematite"
 SORPTION_HOST_FE_PER_FORMULA = 2  # Fe2O3 stoichiometry
+# Fe2O3 from IUPAC standard atomic weights (AGENTS.md Rule 1 exempted constants).
+HEMATITE_MOLAR_MASS_KG_PER_MOL = 2 * 0.055845 + 3 * 0.015999
+SorptionSiteBasis = Literal["hfo", "hematite"]
 
 ExperimentId = Literal["E0.1", "E0.2", "E0.3", "E0.4", "E0.5"]
 RedoxMode = Literal["anoxic", "oxic"]
@@ -207,6 +210,9 @@ class Stage0Scenario(BaseModel):
     overlay: str | None = DEFAULT_OVERLAY_NAME
     # T0.10c: HFO surface complexation on secondary iron oxide (E0.2/E0.5 only).
     trace_sorption: bool = False
+    # "hfo": Dzombak & Morel sites per mole of Fe (upper bound). "hematite": the same sites
+    # per square metre, on hematite's own specific surface area (T0.10c sensitivity).
+    sorption_site_basis: SorptionSiteBasis = "hfo"
     registry_overrides: dict[str, float] = Field(default_factory=dict)
 
     @field_validator("id", "name", "database")
@@ -264,6 +270,8 @@ class Stage0Scenario(BaseModel):
 
         if self.trace_sorption and self.experiment not in ("E0.2", "E0.5"):
             raise ValueError("trace_sorption applies only to E0.2/E0.5 kinetic batch runs")
+        if self.sorption_site_basis != "hfo" and not self.trace_sorption:
+            raise ValueError("sorption_site_basis needs trace_sorption")
 
         if self.experiment in ("E0.1", "E0.2", "E0.5"):
             if self.temperature_k is None:
@@ -419,21 +427,30 @@ def _secondary_phase_list(
 
 
 def _render_surface_block(
-    registry: Registry, used_ids: set[str], thermo_dir: Path | None
+    registry: Registry, used_ids: set[str], thermo_dir: Path | None, basis: SorptionSiteBasis
 ) -> tuple[str, str]:
     """Render the T0.10c HFO overlay plus a SURFACE tied to secondary iron oxide."""
     overlay_path = resolve_thermo_database(TRACE_SORPTION_OVERLAY_NAME, thermo_dir=thermo_dir)
-    fe = SORPTION_HOST_FE_PER_FORMULA
     weak = _registry_param(registry, "trace.hfo.weak_site_density", "mol/mol", used_ids)
     strong = _registry_param(registry, "trace.hfo.strong_site_density", "mol/mol", used_ids)
     area = _registry_param(registry, "trace.hfo.specific_surface_area", "m^2/kg", used_ids)
     molar_mass = _registry_param(registry, "trace.hfo.molar_mass_per_fe", "kg/mol", used_ids)
+    hfo_area_per_mol_fe = area * molar_mass
+    if basis == "hfo":
+        host_area = SORPTION_HOST_FE_PER_FORMULA * hfo_area_per_mol_fe
+    else:
+        hematite_area = _registry_param(
+            registry, "trace.hematite.specific_surface_area", "m^2/kg", used_ids
+        )
+        host_area = hematite_area * HEMATITE_MOLAR_MASS_KG_PER_MOL
+    # Sites per mole of host = Dzombak & Morel sites per m^2 x host area per mole.
+    per_area = host_area / hfo_area_per_mol_fe
     text = _load_template("trace_sorption.pqi").substitute(
         overlay=overlay_path.read_text(encoding="utf-8").rstrip(),
         host_phase=SORPTION_HOST_PHASE,
-        weak_sites_per_mol=f"{fe * weak:.6g}",
-        strong_sites_per_mol=f"{fe * strong:.6g}",
-        area_m2_per_mol=f"{fe * area * molar_mass:.6g}",
+        weak_sites_per_mol=f"{weak * per_area:.6g}",
+        strong_sites_per_mol=f"{strong * per_area:.6g}",
+        area_m2_per_mol=f"{host_area:.6g}",
     )
     return text, sha256_file(overlay_path)
 
@@ -743,7 +760,9 @@ def build_batch_experiment(
         )
         surface_block = ""
         if scenario.trace_sorption:
-            surface_block, sorption_sha = _render_surface_block(eff_reg, used_ids, thermo_dir)
+            surface_block, sorption_sha = _render_surface_block(
+                eff_reg, used_ids, thermo_dir, scenario.sorption_site_basis
+            )
             resolved_inputs["trace_sorption_overlay_sha256"] = sorption_sha
         input_text = _load_template("batch_e02.pqi").substitute(
             fluid_block=fluid_block.rstrip(),

@@ -75,10 +75,35 @@ def test_sorption_is_opt_in_and_tied_to_secondary_iron_oxide(
     assert not any("primary_" in token for line in _surface_lines(on.input_text) for token in line)
 
 
+def test_hematite_basis_scales_sites_by_surface_area(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    registry, reagents = assets
+    base = load_stage0_scenario(E05).model_copy(update={"trace_sorption": True})
+    hfo = build_batch_experiment(base, registry, reagents)
+    hem = build_batch_experiment(
+        base.model_copy(update={"sorption_site_basis": "hematite"}), registry, reagents
+    )
+    assert hem.run_key != hfo.run_key
+    assert "trace.hematite.specific_surface_area" in hem.used_parameter_ids
+    # Same sites per m^2, so every site count and the area scale by the ratio of host areas.
+    hfo_area = 2 * registry.value("trace.hfo.specific_surface_area") * 0.089
+    hem_area = registry.value("trace.hematite.specific_surface_area") * 0.159687
+    ratio = hem_area / hfo_area
+    for line_hfo, line_hem in zip(
+        _surface_lines(hfo.input_text)[1:3], _surface_lines(hem.input_text)[1:3], strict=True
+    ):
+        for a, b in zip(line_hfo[3:], line_hem[3:], strict=True):
+            assert float(b) == pytest.approx(float(a) * ratio, rel=1e-4)
+
+
 def test_sorption_rejected_outside_kinetic_batch_runs() -> None:
     e01 = load_stage0_scenario(Path("scenarios/stage0/e01_bof_slag_equilibrium.yaml"))
     with pytest.raises(ValidationError, match="trace_sorption"):
         Stage0Scenario.model_validate({**e01.model_dump(), "trace_sorption": True})
+    e05 = load_stage0_scenario(E05)
+    with pytest.raises(ValidationError, match="sorption_site_basis needs trace_sorption"):
+        Stage0Scenario.model_validate({**e05.model_dump(), "sorption_site_basis": "hematite"})
 
 
 def test_overlay_species_exist_in_thermoddem() -> None:
@@ -184,3 +209,16 @@ def test_trace_sink_sweep_pairs_each_case() -> None:
         for s in scenarios
     }
     assert len(keys) == 192
+
+
+@pytest.mark.parametrize(("name", "area"), [("90", None), ("2", 2000.0)])
+def test_bof_hematite_sensitivity_sweeps(name: str, area: float | None) -> None:
+    path = Path(f"scenarios/stage0/sweeps/e05_trace_sinks_bof_hematite_{name}.yaml")
+    scenarios = expand_stage0_sweep(load_stage0_sweep(path))
+    assert len(scenarios) == 24
+    assert {s.reagent_id for s in scenarios} == {"bof_slag"}
+    assert {(s.trace_sorption, s.sorption_site_basis) for s in scenarios} == {(True, "hematite")}
+    overrides = {
+        s.registry_overrides.get("trace.hematite.specific_surface_area") for s in scenarios
+    }
+    assert overrides == {area}

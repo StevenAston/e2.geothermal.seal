@@ -34,3 +34,9 @@ parameters:
       key: dzombak1990
       locator: "§5.3, p. 92: stoichiometry Fe2O3.H2O, 89 g HFO/mol Fe"
     notes: "HFO formula mass per mole of Fe (89 g/mol), used with the specific area to give m^2 per mole of host phase."
+
+  - id: trace.hematite.specific_surface_area
+    value: 9.0e4
+    unit: m^2/kg
+    kind: assumption
+    notes: "SPEC §11 item 10: top of the 2-90 m^2/g hematite range quoted by Velarde-Apaza et al. (2025, Water 17:53, doi:10.3390/w17010053), who attribute it to Benjamin et al. (1996, Water Res. 30:2609); the primary table was not checked. T0.10c BOF slag sensitivity only; 2 m^2/g is run as a registry override."
