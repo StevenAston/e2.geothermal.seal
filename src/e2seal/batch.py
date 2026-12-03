@@ -46,6 +46,13 @@ DEFAULT_INTEGRATION_STEPS_PER_DECADE = 10
 DEFAULT_BATCH_TIMEOUT_S = 3600.0
 DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
 DEFAULT_OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"
+# T0.10c trace-metal sink: Dzombak & Morel HFO surface definitions, inlined into the input
+# (so the run key covers them) only when ``trace_sorption`` is on.
+TRACE_SORPTION_OVERLAY_NAME = "hfo_dzombak_morel_overlay.dat"
+# Sites sit only on newly precipitated secondary iron oxide. In every Stage 0 waste run that
+# phase is the equilibrium secondary Hematite; Goethite never forms (docs/validation/t010c.md).
+SORPTION_HOST_PHASE = "Hematite"
+SORPTION_HOST_FE_PER_FORMULA = 2  # Fe2O3 stoichiometry
 
 ExperimentId = Literal["E0.1", "E0.2", "E0.3", "E0.4", "E0.5"]
 RedoxMode = Literal["anoxic", "oxic"]
@@ -198,6 +205,8 @@ class Stage0Scenario(BaseModel):
     cvode_order: int | None = Field(default=None, ge=1, le=5)
     database: str = DEFAULT_DB_NAME
     overlay: str | None = DEFAULT_OVERLAY_NAME
+    # T0.10c: HFO surface complexation on secondary iron oxide (E0.2/E0.5 only).
+    trace_sorption: bool = False
     registry_overrides: dict[str, float] = Field(default_factory=dict)
 
     @field_validator("id", "name", "database")
@@ -252,6 +261,9 @@ class Stage0Scenario(BaseModel):
                 raise ValueError("E0.4 cooling-step scenarios must use reagent_id='host_granitoid'")
         elif not self.reagent_id or not self.reagent_id.strip():
             raise ValueError(f"Experiment '{self.experiment}' requires a non-empty 'reagent_id'")
+
+        if self.trace_sorption and self.experiment not in ("E0.2", "E0.5"):
+            raise ValueError("trace_sorption applies only to E0.2/E0.5 kinetic batch runs")
 
         if self.experiment in ("E0.1", "E0.2", "E0.5"):
             if self.temperature_k is None:
@@ -404,6 +416,26 @@ def _secondary_phase_list(
     if not suppress_dolomite:
         phases.append("Dolomite")
     return tuple(phases)
+
+
+def _render_surface_block(
+    registry: Registry, used_ids: set[str], thermo_dir: Path | None
+) -> tuple[str, str]:
+    """Render the T0.10c HFO overlay plus a SURFACE tied to secondary iron oxide."""
+    overlay_path = resolve_thermo_database(TRACE_SORPTION_OVERLAY_NAME, thermo_dir=thermo_dir)
+    fe = SORPTION_HOST_FE_PER_FORMULA
+    weak = _registry_param(registry, "trace.hfo.weak_site_density", "mol/mol", used_ids)
+    strong = _registry_param(registry, "trace.hfo.strong_site_density", "mol/mol", used_ids)
+    area = _registry_param(registry, "trace.hfo.specific_surface_area", "m^2/kg", used_ids)
+    molar_mass = _registry_param(registry, "trace.hfo.molar_mass_per_fe", "kg/mol", used_ids)
+    text = _load_template("trace_sorption.pqi").substitute(
+        overlay=overlay_path.read_text(encoding="utf-8").rstrip(),
+        host_phase=SORPTION_HOST_PHASE,
+        weak_sites_per_mol=f"{fe * weak:.6g}",
+        strong_sites_per_mol=f"{fe * strong:.6g}",
+        area_m2_per_mol=f"{fe * area * molar_mass:.6g}",
+    )
+    return text, sha256_file(overlay_path)
 
 
 def _host_phases_block(reagents: ReagentLibrary, host_ratio_kg_per_kg: float) -> str:
@@ -709,6 +741,10 @@ def build_batch_experiment(
             reagents=reagents,
             used_ids=used_ids,
         )
+        surface_block = ""
+        if scenario.trace_sorption:
+            surface_block, sorption_sha = _render_surface_block(eff_reg, used_ids, thermo_dir)
+            resolved_inputs["trace_sorption_overlay_sha256"] = sorption_sha
         input_text = _load_template("batch_e02.pqi").substitute(
             fluid_block=fluid_block.rstrip(),
             temp_c=f"{temp_k_to_phreeqc_c(temp_k):.4f}",
@@ -719,6 +755,7 @@ def build_batch_experiment(
             secondary_phases_block=_format_equilibrium_phases(secondaries),
             rates_block=blocks.rates.rstrip(),
             kinetics_block=kinetics_block.rstrip(),
+            surface_block=surface_block,
             secondary_phase_names=" ".join(secondaries),
             kinetic_reactant_names=" ".join(reactant_names),
         )
@@ -878,6 +915,7 @@ def _extract_trace_metal_table(df: pd.DataFrame) -> pd.DataFrame:
         for col in df.columns
         if col.startswith(("Cr(", "V(", "Ni(", "As(", "Se(", "Cr ", "V ", "Ni ", "As ", "Se "))
         or col in ("Cr", "V", "Ni", "As", "Se")
+        or col.startswith("sorbed_")
     ]
     return df[base_cols + trace_cols].copy()
 

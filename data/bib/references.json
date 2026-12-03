@@ -494,5 +494,50 @@
     ],
     "issued": { "date-parts": [[1998]] },
     "publisher": "U.S. Geological Survey"
+  },
+  {
+    "id": "dzombak1990",
+    "type": "book",
+    "title": "Surface Complexation Modeling: Hydrous Ferric Oxide",
+    "author": [
+      { "family": "Dzombak", "given": "David A." },
+      { "family": "Morel", "given": "François M. M." }
+    ],
+    "issued": { "date-parts": [[1990]] },
+    "publisher": "John Wiley & Sons",
+    "publisher-place": "New York",
+    "ISBN": "0-471-63731-9",
+    "URL": "https://www.resolutionmineeis.us/sites/default/files/references/dzombeck-morel-1990.pdf",
+    "note": "URL hosts Chapter 5 only (pp. 89-110)."
+  },
+  {
+    "id": "hydrogeologic1999",
+    "type": "report",
+    "title": "Diffuse-Layer Sorption Reactions for use in MINTEQA2 for HWIR Metals and Metalloids",
+    "author": [
+      { "literal": "HydroGeoLogic, Inc." }
+    ],
+    "issued": { "date-parts": [[1999, 9]] },
+    "publisher": "U.S. Environmental Protection Agency, National Exposure Research Laboratory, Ecosystems Research Division",
+    "publisher-place": "Athens, Georgia",
+    "note": "Prepared June 1998, revised September 1999. MINTEQA2 user manual supplement 2.",
+    "URL": "https://www.epa.gov/sites/default/files/documents/SUPPLE2.PDF"
+  },
+  {
+    "id": "appelo2002",
+    "type": "article-journal",
+    "title": "Surface complexation of ferrous iron and carbonate on ferrihydrite and the mobilization of arsenic",
+    "author": [
+      { "family": "Appelo", "given": "C. A. J." },
+      { "family": "Van der Weiden", "given": "M. J. J." },
+      { "family": "Tournassat", "given": "C." },
+      { "family": "Charlet", "given": "L." }
+    ],
+    "container-title": "Environmental Science & Technology",
+    "volume": "36",
+    "issue": "14",
+    "page": "3096-3103",
+    "issued": { "date-parts": [[2002]] },
+    "DOI": "10.1021/es010130n"
   }
 ]

@@ -11,6 +11,7 @@ EQUILIBRIUM_PHASES 2 Allowed equilibrium secondary phases
 $secondary_phases_block
 $rates_block
 $kinetics_block
+$surface_block
 SELECTED_OUTPUT 1
     -reset false
     -simulation true

@@ -99,6 +99,7 @@ class Stage0SweepSpec(BaseModel):
     redox_modes: tuple[RedoxMode, ...] = ("anoxic",)
     precipitation_models: tuple[PrecipitationModel, ...] = ("kinetic",)
     suppress_dolomite_options: tuple[bool, ...] = (True,)
+    trace_sorption_options: tuple[bool, ...] = (False,)
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
     cvode_steps: int = 500
@@ -154,7 +155,12 @@ class Stage0SweepSpec(BaseModel):
         _ensure_no_duplicates(tuple(cleaned), info.field_name)
         return tuple(cleaned)
 
-    @field_validator("redox_modes", "precipitation_models", "suppress_dolomite_options")
+    @field_validator(
+        "redox_modes",
+        "precipitation_models",
+        "suppress_dolomite_options",
+        "trace_sorption_options",
+    )
     @classmethod
     def _non_empty_unique_options(cls, value: tuple[Any, ...], info: Any) -> tuple[Any, ...]:
         if not value:
@@ -338,8 +344,19 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             sweep.redox_modes,
             sweep.precipitation_models,
             sweep.suppress_dolomite_options,
+            sweep.trace_sorption_options,
         )
-        for idx, (rid, temp_k, press_pa, ratio, diam_m, redox, pmodel, supp_dol) in enumerate(grid):
+        for idx, (
+            rid,
+            temp_k,
+            press_pa,
+            ratio,
+            diam_m,
+            redox,
+            pmodel,
+            supp_dol,
+            sorption,
+        ) in enumerate(grid):
             scenarios.append(
                 Stage0Scenario(
                     schema_version=sweep.schema_version,
@@ -355,6 +372,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     redox=redox,
                     precipitation_model=pmodel,
                     suppress_dolomite=supp_dol,
+                    trace_sorption=sorption,
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
                     cvode_steps=sweep.cvode_steps,
