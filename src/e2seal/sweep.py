@@ -597,6 +597,15 @@ def run_stage0_sweeps(
                 "%s %s %.0f s %s", prepared.scenario.id, prepared.run_key[:12], elapsed_s, status
             )
 
+        def log_progress(job_index: int, sim_time_s: float, step_no: int) -> None:
+            prepared = pending[job_index][2]
+            _LOG.info(
+                "%s progress: kinetic step %d, simulated day %.4g",
+                prepared.scenario.id,
+                step_no,
+                sim_time_s / 86400.0,
+            )
+
         jobs = [
             PhreeqcJob(
                 input_text=prep.input_text,
@@ -619,6 +628,7 @@ def run_stage0_sweeps(
             show_progress=show_progress,
             on_success=save_completed,
             on_complete=log_completed,
+            on_progress=log_progress,
         )
 
     errors: list[list[tuple[int, PhreeqcExecutionError]]] = [[] for _ in states]

@@ -103,6 +103,12 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 - **Do:** rerun the 7 E0.2 cases that hit `PhreeqcTimeoutError` (5 basalt, 1 BOF slag, 1 Class C ash) with a longer wall-clock `timeout_s` first (it is outside the run key, so results stay comparable). Change solver controls (`cvode_steps`, `bad_step_max`, output-step density) only for a case where PHREEQC itself aborts with a CVODE step-limit error, and then only for that case, recording the change in its scenario.
 - **Done when:** each case completes, or its failure is diagnosed and documented.
 
+### T0.10f — In-run progress for kinetic runs
+- **Depends:** T0.10c (requested by Steve during its rerun)
+- **Status:** doing (claude/opus-5.5)
+- **Do:** report simulated time from inside long kinetic runs. IPhreeqc `SetBasicCallback` with a `CALLBACK(SIM_TIME, STEP_NO, "progress")` line in the first RATES program (RATES runs on every CVODE evaluation; USER_PUNCH only at output rows), added by the engine at execution time after the run key is hashed, so cached results stay valid. Spawned workers forward it at most every 30 s; sweeps log it to `--log-file`.
+- **Done when:** a hooked run returns output identical to an unhooked one, progress from inside steps reaches the sweep log, and CI passes.
+
 ### T0.10e — Clean rerun and revised Stage 0 report — CHECKPOINT 2
 - **Depends:** T0.10b, T0.10c, T0.10d
 - **Status:** todo
@@ -191,5 +197,4 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 - Repo-wide: add `.gitattributes` with `data/thermo/** -text` (or `eol=lf`). With `core.autocrlf=true`, a fresh Windows checkout writes CRLF, which changes the SHA-256 recorded in `data/thermo/README.md` and every run key. (T0.10c, claude/opus-5.5)
 - Sweep runner: one shared case queue across sweeps launched together, under the same global worker cap (AGENTS.md Rule 6), keeping case IDs, run keys, report order and per-sweep accounting, with cases measured as long dispatched first. In the T0.10c rerun, 14 of 16 slots idled while two 221.5 °C BOF slag cases (~58 CPU min each) held the first sweep's barrier and 216 queued cases waited. Saving not benchmarked. (T0.10c performance review)
 - Sweep runner: log timestamped case completions, errors and a periodic list of active cases with elapsed times to a file. Case progress currently goes only to stderr, so unattended runs record only sweep boundaries. (T0.10c performance review)
-- Engine: in-run progress via IPhreeqc `SetBasicCallback` plus `CALLBACK(STEP_NO, SIM_TIME, "progress")` in USER_PUNCH, forwarded to the coordinator. It works with the installed DLL in a standalone CVODE test. Adding it changes input text and therefore every run key, so it goes in with the next schema bump. (T0.10c performance review)
 - Engine: before trimming output, time DB load, `RunString`, table extraction and result writing separately. Then benchmark precomputed temperature-only Arrhenius factors in isothermal inputs, checking clamp histories, warnings and two-year metrics against ADR 0005. (T0.10c performance review)

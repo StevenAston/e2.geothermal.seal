@@ -344,7 +344,10 @@ def batch_sweep(
         Path | None,
         typer.Option(
             "--log-file",
-            help="Append a timestamped line per finished case (elapsed time, failures) here.",
+            help=(
+                "Append timestamped lines here: one per finished case (elapsed time, failures) "
+                "and in-run kinetic progress (simulated day) every 30 s per running case."
+            ),
         ),
     ] = None,
 ) -> None:

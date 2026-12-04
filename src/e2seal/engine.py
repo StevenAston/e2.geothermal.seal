@@ -161,7 +161,39 @@ def _iphreeqc_lib() -> ctypes.CDLL:
             fn.argtypes = [c_int, c_int]
             fn.restype = c_int
 
+    lib.SetBasicCallback.argtypes = [c_int, _BasicCallback, ctypes.c_void_p]
+    lib.SetBasicCallback.restype = c_int
     return lib
+
+
+# IPhreeqc BASIC CALLBACK(x1, x2, str) hook: double fcn(double, double, const char*, void*).
+_BasicCallback = ctypes.CFUNCTYPE(
+    ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_char_p, ctypes.c_void_p
+)
+# RATES programs run on every CVODE right-hand-side evaluation, so a CALLBACK there sees
+# integration inside a step; USER_PUNCH would only fire at output rows.
+_PROGRESS_LINE = '  1 e2s_progress = CALLBACK(SIM_TIME, STEP_NO, "progress")'
+# Wall-clock spacing of progress messages from a spawned worker (reporting only).
+PROGRESS_INTERVAL_S = 30.0
+
+
+def _with_progress_hook(input_text: str) -> str:
+    """Add a read-only CALLBACK line to the first RATES program, if there is one.
+
+    Applied at execution time, after the run key has hashed ``input_text``: the line only
+    reads SIM_TIME and STEP_NO and never SAVEs, so it cannot change what a run computes.
+    """
+    lines = input_text.splitlines()
+    in_rates = False
+    for i, line in enumerate(lines):
+        word = line.strip()
+        if word.upper() == "RATES":
+            in_rates = True
+        elif in_rates and word == "-start":
+            if i + 1 < len(lines) and lines[i + 1].split()[:1] == ["1"]:
+                raise PhreeqcExecutionError("RATES program already uses BASIC line 1")
+            return "\n".join([*lines[: i + 1], _PROGRESS_LINE, *lines[i + 1 :]]) + "\n"
+    return input_text
 
 
 def default_worker_count() -> int:
@@ -321,8 +353,13 @@ def run_phreeqc(
     overlay: Path | None = None,
     *,
     capture_output: bool = False,
+    on_progress: Callable[[float, int], None] | None = None,
 ) -> EngineResult:
-    """Execute a PHREEQC input string against a database (+ optional overlay) via IPhreeqc."""
+    """Execute a PHREEQC input string against a database (+ optional overlay) via IPhreeqc.
+
+    ``on_progress(sim_time_s, step_no)`` is called from inside kinetic integration on every
+    rate evaluation; it must be cheap and must not raise.
+    """
     if not database.is_file():
         raise FileNotFoundError(f"Database file not found: {database}")
     db_bytes = database.read_bytes()
@@ -363,7 +400,18 @@ def run_phreeqc(
                 f"{err_msg}"
             )
 
-        run_errors = lib.RunString(instance_id, input_text.encode("utf-8"))
+        run_text = input_text
+        if on_progress is not None:
+
+            def _hook(x1: float, x2: float, _tag: bytes | None, _cookie: int | None) -> float:
+                on_progress(x1, int(x2))
+                return 0.0
+
+            hook = _BasicCallback(_hook)  # kept referenced until RunString returns
+            lib.SetBasicCallback(instance_id, hook, None)
+            run_text = _with_progress_hook(input_text)
+
+        run_errors = lib.RunString(instance_id, run_text.encode("utf-8"))
         if run_errors != 0:
             err_msg = _decode_c_str(lib.GetErrorString(instance_id))
             raise PhreeqcExecutionError(
@@ -393,13 +441,16 @@ def run_phreeqc(
     )
 
 
-def run_phreeqc_worker(job: PhreeqcJob) -> EngineResult:
+def run_phreeqc_worker(
+    job: PhreeqcJob, on_progress: Callable[[float, int], None] | None = None
+) -> EngineResult:
     """Top-level picklable worker for process-pool execution under Windows spawn."""
     return run_phreeqc(
         job.input_text,
         job.database,
         overlay=job.overlay,
         capture_output=job.capture_output,
+        on_progress=on_progress,
     )
 
 
@@ -428,9 +479,21 @@ def _phreeqc_pipe_worker(in_conn: Connection, out_conn: Connection) -> None:
             out_conn.send(("started", idx))
         except (BrokenPipeError, EOFError, OSError):
             break
+        last_sent = -math.inf
+
+        def _send_progress(sim_time_s: float, step_no: int, job_idx: int = idx) -> None:
+            nonlocal last_sent
+            now = time.monotonic()
+            if now - last_sent >= PROGRESS_INTERVAL_S:
+                last_sent = now
+                try:
+                    out_conn.send(("progress", job_idx, sim_time_s, step_no))
+                except (BrokenPipeError, EOFError, OSError):
+                    pass
+
         try:
             job = pickle.loads(Path(job_path_str).read_bytes())
-            res: EngineResult | PhreeqcExecutionError = run_phreeqc_worker(job)
+            res: EngineResult | PhreeqcExecutionError = run_phreeqc_worker(job, _send_progress)
         except PhreeqcExecutionError as exc:
             res = exc
         except Exception as exc:  # pragma: no cover - defensive conversion
@@ -491,6 +554,7 @@ def run_phreeqc_parallel(
     show_progress: bool = True,
     on_success: Callable[[int, EngineResult], None] | None = None,
     on_complete: Callable[[int, EngineResult | PhreeqcExecutionError, float], None] | None = None,
+    on_progress: Callable[[int, float, int], None] | None = None,
 ) -> list[EngineResult | PhreeqcExecutionError]:
     """Execute PHREEQC jobs in parallel (capped per AGENTS.md Rule 6) with per-case timeouts.
 
@@ -499,6 +563,9 @@ def run_phreeqc_parallel(
     ``on_success`` receives the input index and result in the coordinator before reuse
     of the worker slot. ``on_complete`` receives the input index, the final outcome (success,
     failure or timeout) and the job's elapsed wall time in seconds, once per job.
+    ``on_progress`` receives the input index, simulated time (s) and kinetic step number from
+    a running kinetic job, at most every ``PROGRESS_INTERVAL_S`` per worker (not on the
+    single-job in-process path).
     """
     if timeout_s is not None and (not math.isfinite(timeout_s) or timeout_s <= 0.0):
         raise ValueError(f"timeout_s must be finite and > 0 s, got {timeout_s}")
@@ -605,7 +672,7 @@ def run_phreeqc_parallel(
                             continue
                         slot = slots[conn]
                         try:
-                            msg_kind, _ = conn.recv()
+                            msg_kind, *payload = conn.recv()
                         except EOFError:
                             slots.pop(conn)
                             _finish(
@@ -620,6 +687,10 @@ def run_phreeqc_parallel(
 
                         if msg_kind == "started":
                             slot.started_at = time.monotonic()
+                            continue
+                        if msg_kind == "progress":
+                            if on_progress is not None and payload[0] == slot.job_idx:
+                                on_progress(slot.job_idx, payload[1], payload[2])
                             continue
 
                         res_file = res_paths[slot.job_idx]
