@@ -512,6 +512,7 @@ def run_phreeqc_parallel(
 
     if workers == 1 and n_jobs == 1 and timeout_s is None:
         with progress_bar(1, title=title, disable=not show_progress) as advance:
+            began = time.monotonic()
             try:
                 single: EngineResult | PhreeqcExecutionError = run_phreeqc_worker(jobs[0])
             except PhreeqcExecutionError as exc:
@@ -519,7 +520,7 @@ def run_phreeqc_parallel(
             if on_success is not None and isinstance(single, EngineResult):
                 on_success(0, single)
             if on_complete is not None:
-                on_complete(0, single, 0.0)
+                on_complete(0, single, time.monotonic() - began)
             advance("1/1")
             return [single]
 

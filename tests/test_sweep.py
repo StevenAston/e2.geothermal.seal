@@ -378,3 +378,44 @@ def test_sweeps_share_one_queue_longest_first_and_match_separate_runs(
             rtol=1e-12,
             atol=1e-15,
         )
+
+
+def test_shared_queue_failure_finalises_clean_sweeps_then_raises(
+    assets: tuple[Registry, ReagentLibrary],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    registry, reagents = assets
+    clean = Stage0SweepSpec(
+        id="fail_clean",
+        name="clean sweep",
+        experiment="E0.1",
+        reagent_ids=("lime",),
+        temperatures_k=(377.15,),
+    )
+    broken = clean.model_copy(update={"id": "fail_broken", "temperatures_k": (473.15,)})
+    broken_inputs = {run.input_text for run in validate_stage0_sweep(broken, registry, reagents)}
+    real_parallel = sweep_mod.run_phreeqc_parallel
+
+    def _fail_broken(jobs, **kwargs):  # type: ignore[no-untyped-def]
+        outcomes = real_parallel(jobs, **kwargs)
+        return [
+            engine_mod.PhreeqcExecutionError("injected") if job.input_text in broken_inputs else o
+            for job, o in zip(jobs, outcomes, strict=True)
+        ]
+
+    monkeypatch.setattr(sweep_mod, "run_phreeqc_parallel", _fail_broken)
+    with pytest.raises(engine_mod.PhreeqcExecutionError, match="injected"):
+        run_stage0_sweeps(
+            [(broken, reagents), (clean, reagents)],
+            registry,
+            results_dir=tmp_path,
+            max_workers=2,
+            show_progress=False,
+        )
+    sweeps_dir = tmp_path / "stage0" / "sweeps"
+    assert (sweeps_dir / "fail_clean" / "sweep_manifest.json").is_file()
+    assert not (sweeps_dir / "fail_broken").exists()
+
+    with pytest.raises(BatchSweepError, match="Duplicate sweep ids"):
+        run_stage0_sweeps([(clean, reagents), (clean, reagents)], registry, results_dir=tmp_path)

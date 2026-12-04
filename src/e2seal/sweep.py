@@ -549,6 +549,9 @@ def run_stage0_sweeps(
     cases wait. Each sweep keeps its own case order, cache, manifest and summary.
     """
     effective_workers = default_worker_count() if max_workers is None else max(1, int(max_workers))
+    sweep_ids = [sweep.id for sweep, _ in sweeps]
+    if len(set(sweep_ids)) != len(sweep_ids):
+        raise BatchSweepError(f"Duplicate sweep ids in one run: {sweep_ids}")
     git_state = _git_state()
     states: list[_SweepState] = []
     pending: list[tuple[int, int, PreparedBatchRun, Path]] = []
@@ -618,30 +621,38 @@ def run_stage0_sweeps(
             on_complete=log_completed,
         )
 
-    failures: list[list[SweepFailureRecord]] = [[] for _ in states]
-    for job_index, ((sweep_idx, idx, prep, _), outcome) in enumerate(
+    errors: list[list[tuple[int, PhreeqcExecutionError]]] = [[] for _ in states]
+    for job_index, ((sweep_idx, idx, _, _), outcome) in enumerate(
         zip(pending, outcomes, strict=True)
     ):
         outcome = rejected.get(job_index, outcome)
         if isinstance(outcome, PhreeqcExecutionError):
-            if not allow_failures:
-                raise outcome
-            failures[sweep_idx].append(
-                SweepFailureRecord(
-                    scenario_index=idx,
-                    scenario_id=prep.scenario.id,
-                    run_key=prep.run_key,
-                    error_type=type(outcome).__name__,
-                    message=str(outcome),
-                )
-            )
-    for sweep_failures in failures:
-        sweep_failures.sort(key=lambda record: record.scenario_index)
+            errors[sweep_idx].append((idx, outcome))
 
-    return [
-        _finalise_sweep(state, sweep_failures, registry, results_dir, effective_workers, git_state)
-        for state, sweep_failures in zip(states, failures, strict=True)
-    ]
+    results: list[SweepRunResult] = []
+    for state, sweep_errors in zip(states, errors, strict=True):
+        sweep_errors.sort(key=lambda item: item[0])
+        if sweep_errors and not allow_failures:
+            continue  # as when run alone: a failing sweep raises without a manifest
+        failures = [
+            SweepFailureRecord(
+                scenario_index=idx,
+                scenario_id=state.prepared[idx].scenario.id,
+                run_key=state.prepared[idx].run_key,
+                error_type=type(exc).__name__,
+                message=str(exc),
+            )
+            for idx, exc in sweep_errors
+        ]
+        results.append(
+            _finalise_sweep(state, failures, registry, results_dir, effective_workers, git_state)
+        )
+    if not allow_failures:
+        # Every clean sweep is finalised first; then the first failure in sweep and case order.
+        for sweep_errors in errors:
+            if sweep_errors:
+                raise sweep_errors[0][1]
+    return results
 
 
 def _finalise_sweep(
