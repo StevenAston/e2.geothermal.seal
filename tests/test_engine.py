@@ -283,3 +283,18 @@ def test_run_phreeqc_parallel_on_success_callback() -> None:
     assert isinstance(res_multi[1], PhreeqcExecutionError)
     assert isinstance(res_multi[2], EngineResult)
     assert sorted(seen_multi) == [0, 2]
+
+    # on_complete fires once per job for every outcome, failures included.
+    finished: dict[int, tuple[str, float]] = {}
+    run_phreeqc_parallel(
+        [good_job, bad_job],
+        max_workers=2,
+        timeout_s=30.0,
+        show_progress=False,
+        on_complete=lambda idx, res, elapsed: finished.__setitem__(
+            idx, (type(res).__name__, elapsed)
+        ),
+    )
+    assert finished[0][0] == "EngineResult"
+    assert finished[1][0] == "PhreeqcExecutionError"
+    assert all(elapsed >= 0.0 for _, elapsed in finished.values())

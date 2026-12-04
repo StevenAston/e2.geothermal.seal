@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import logging
 import os
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from e2seal.sweep import (
     expand_stage0_sweep,
     load_stage0_sweep,
     run_stage0_sweep,
+    run_stage0_sweeps,
     validate_stage0_sweep,
 )
 
@@ -312,3 +314,67 @@ pressures_pa:
     )
     assert out2.exit_code == 0, out2.output
     assert "executed=0, cached=2" in out2.output
+
+
+def test_sweeps_share_one_queue_longest_first_and_match_separate_runs(
+    assets: tuple[Registry, ReagentLibrary],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    registry, reagents = assets
+    cold = Stage0SweepSpec(
+        id="shared_cold",
+        name="shared queue, cold",
+        experiment="E0.1",
+        reagent_ids=("basalt", "lime"),
+        temperatures_k=(377.15,),
+    )
+    hot = cold.model_copy(update={"id": "shared_hot", "temperatures_k": (473.15,)})
+    separate = [
+        run_stage0_sweep(
+            spec, registry, reagents, results_dir=tmp_path / "sep", show_progress=False
+        )
+        for spec in (cold, hot)
+    ]
+
+    calls: list[list[str]] = []
+    real_parallel = sweep_mod.run_phreeqc_parallel
+
+    def _spy(jobs, **kwargs):  # type: ignore[no-untyped-def]
+        calls.append([job.input_text for job in jobs])
+        return real_parallel(jobs, **kwargs)
+
+    monkeypatch.setattr(sweep_mod, "run_phreeqc_parallel", _spy)
+    with caplog.at_level(logging.INFO, logger="e2seal.sweep"):
+        shared = run_stage0_sweeps(
+            [(cold, reagents), (hot, reagents)],
+            registry,
+            results_dir=tmp_path / "shared",
+            max_workers=2,
+            show_progress=False,
+        )
+
+    # One queue for both sweeps, hottest cases dispatched first.
+    assert len(calls) == 1 and len(calls[0]) == 4
+    hot_inputs = {run.input_text for run in validate_stage0_sweep(hot, registry, reagents)}
+    assert set(calls[0][:2]) == hot_inputs
+    # One timestamped log line per finished case, naming its scenario.
+    done = [r.getMessage() for r in caplog.records if r.getMessage().endswith(" ok")]
+    assert len(done) == 4
+    assert {line.split()[0] for line in done} == {
+        run.scenario.id
+        for spec in (cold, hot)
+        for run in validate_stage0_sweep(spec, registry, reagents)
+    }
+    # Each sweep keeps its own manifest, case order and results.
+    for sep, sh in zip(separate, shared, strict=True):
+        assert sh.manifest.sweep_id == sep.manifest.sweep_id
+        assert sh.manifest.run_keys == sep.manifest.run_keys
+        assert (sh.manifest.executed_count, sh.manifest.cached_count) == (2, 0)
+        pd.testing.assert_frame_equal(
+            sh.summary_table.drop(columns=["from_cache"]),
+            sep.summary_table.drop(columns=["from_cache"]),
+            rtol=1e-12,
+            atol=1e-15,
+        )

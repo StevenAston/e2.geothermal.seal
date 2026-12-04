@@ -490,13 +490,15 @@ def run_phreeqc_parallel(
     title: str = "PHREEQC runs",
     show_progress: bool = True,
     on_success: Callable[[int, EngineResult], None] | None = None,
+    on_complete: Callable[[int, EngineResult | PhreeqcExecutionError, float], None] | None = None,
 ) -> list[EngineResult | PhreeqcExecutionError]:
     """Execute PHREEQC jobs in parallel (capped per AGENTS.md Rule 6) with per-case timeouts.
 
     Uses dedicated spawned processes managed via pipes rather than ``ProcessPoolExecutor``
     so stalled C-level ``IPhreeqc.RunString`` calls are terminated immediately upon timeout.
     ``on_success`` receives the input index and result in the coordinator before reuse
-    of the worker slot.
+    of the worker slot. ``on_complete`` receives the input index, the final outcome (success,
+    failure or timeout) and the job's elapsed wall time in seconds, once per job.
     """
     if timeout_s is not None and (not math.isfinite(timeout_s) or timeout_s <= 0.0):
         raise ValueError(f"timeout_s must be finite and > 0 s, got {timeout_s}")
@@ -516,6 +518,8 @@ def run_phreeqc_parallel(
                 single = exc
             if on_success is not None and isinstance(single, EngineResult):
                 on_success(0, single)
+            if on_complete is not None:
+                on_complete(0, single, 0.0)
             advance("1/1")
             return [single]
 
@@ -560,6 +564,18 @@ def run_phreeqc_parallel(
         try:
             with progress_bar(n_jobs, title=title, disable=not show_progress) as advance:
                 completed = 0
+
+                def _finish(
+                    slot: _WorkerSlot, outcome: EngineResult | PhreeqcExecutionError
+                ) -> None:
+                    nonlocal completed
+                    results[slot.job_idx] = outcome
+                    completed += 1
+                    if on_complete is not None:
+                        began = slot.started_at or slot.dispatched_at
+                        on_complete(slot.job_idx, outcome, time.monotonic() - began)
+                    advance(f"{completed}/{n_jobs}")
+
                 while slots or next_idx < n_jobs:
                     starting = sum(slot.started_at is None for slot in slots.values())
                     while next_idx < n_jobs and len(slots) < workers and starting < startup_limit:
@@ -591,12 +607,13 @@ def run_phreeqc_parallel(
                             msg_kind, _ = conn.recv()
                         except EOFError:
                             slots.pop(conn)
-                            results[slot.job_idx] = PhreeqcExecutionError(
-                                f"PHREEQC worker exited unexpectedly on job {slot.job_idx} "
-                                f"(exitcode={slot.proc.exitcode})"
+                            _finish(
+                                slot,
+                                PhreeqcExecutionError(
+                                    f"PHREEQC worker exited unexpectedly on job {slot.job_idx} "
+                                    f"(exitcode={slot.proc.exitcode})"
+                                ),
                             )
-                            completed += 1
-                            advance(f"{completed}/{n_jobs}")
                             _close_slot_gracefully(slot)
                             continue
 
@@ -613,12 +630,10 @@ def run_phreeqc_parallel(
                             res = PhreeqcExecutionError(
                                 f"PHREEQC worker finished job {slot.job_idx} without output file"
                             )
-                        results[slot.job_idx] = res
                         if on_success is not None and isinstance(res, EngineResult):
                             on_success(slot.job_idx, res)
                         slots.pop(conn)
-                        completed += 1
-                        advance(f"{completed}/{n_jobs}")
+                        _finish(slot, res)
 
                         if next_idx < n_jobs and slot.proc.is_alive():
                             slot.job_idx = next_idx
@@ -651,21 +666,21 @@ def run_phreeqc_parallel(
                             job_idx = slot.job_idx
                             exitcode = slot.proc.exitcode
                             _terminate_slot(slot)
+                            failure: PhreeqcExecutionError
                             if exec_timed_out and timeout_s is not None:
-                                results[job_idx] = PhreeqcTimeoutError(
+                                failure = PhreeqcTimeoutError(
                                     f"PHREEQC job {job_idx} exceeded timeout of {timeout_s:.1f} s"
                                 )
                             elif boot_timed_out:
-                                results[job_idx] = PhreeqcTimeoutError(
+                                failure = PhreeqcTimeoutError(
                                     f"PHREEQC worker for job {job_idx} stalled during startup"
                                 )
                             else:
-                                results[job_idx] = PhreeqcExecutionError(
+                                failure = PhreeqcExecutionError(
                                     f"PHREEQC worker died unexpectedly on job {job_idx} "
                                     f"(exitcode={exitcode})"
                                 )
-                            completed += 1
-                            advance(f"{completed}/{n_jobs}")
+                            _finish(slot, failure)
         finally:
             for slot in list(slots.values()):
                 _terminate_slot(slot)

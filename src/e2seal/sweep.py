@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import itertools
+import logging
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -44,6 +46,8 @@ from e2seal.kinetics import KineticControls
 from e2seal.metrics import BatchMetricsResult, Stage0SummaryMetrics, compute_batch_metrics
 from e2seal.reagents import ReagentLibrary
 from e2seal.registry import Registry
+
+_LOG = logging.getLogger(__name__)
 
 
 class BatchSweepError(ValueError):
@@ -494,10 +498,41 @@ def _flatten_summary_row(
     return row
 
 
+def _expected_cost_key(prep: PreparedBatchRun) -> tuple[float, float, bool]:
+    """Sort key putting the cases expected to run longest first (longest-processing-time order).
+
+    ponytail: static heuristic from the T0.10c timings, where hotter, finer and oxic cases were
+    the stiffest. Replace with measured wall times if run manifests start recording them.
+    """
+    inputs = prep.resolved_inputs
+    temperature = float(inputs.get("temperature_k") or 0.0)
+    diameter = float(inputs.get("particle_diameter_m") or 0.0)
+    return (-temperature, diameter, prep.scenario.redox != "oxic")
+
+
+@dataclass
+class _SweepState:
+    sweep: Stage0SweepSpec
+    reagents: ReagentLibrary
+    prepared: list[PreparedBatchRun]
+    run_slots: list[BatchRunResult | None]
+    cached_count: int = 0
+    executed_count: int = 0
+
+
 def run_stage0_sweep(
     sweep: Stage0SweepSpec,
     registry: Registry,
     reagents: ReagentLibrary,
+    **kwargs: Any,
+) -> SweepRunResult:
+    """Execute one Stage 0 sweep; see :func:`run_stage0_sweeps`."""
+    return run_stage0_sweeps([(sweep, reagents)], registry, **kwargs)[0]
+
+
+def run_stage0_sweeps(
+    sweeps: Sequence[tuple[Stage0SweepSpec, ReagentLibrary]],
+    registry: Registry,
     *,
     results_dir: Path = Path("results"),
     thermo_dir: Path | None = None,
@@ -506,39 +541,58 @@ def run_stage0_sweep(
     timeout_s: float | None = DEFAULT_BATCH_TIMEOUT_S,
     allow_failures: bool = False,
     show_progress: bool = True,
-) -> SweepRunResult:
-    """Execute a Stage 0 parameter sweep with capped workers, caching, and summary outputs."""
+) -> list[SweepRunResult]:
+    """Execute Stage 0 sweeps through one capped worker queue, with caching and summaries.
+
+    Uncached cases from every sweep share one queue under the global worker cap (AGENTS.md
+    Rule 6), longest expected first, so no slot idles at one sweep's tail while another sweep's
+    cases wait. Each sweep keeps its own case order, cache, manifest and summary.
+    """
     effective_workers = default_worker_count() if max_workers is None else max(1, int(max_workers))
-    prepared_list = validate_stage0_sweep(sweep, registry, reagents, thermo_dir=thermo_dir)
     git_state = _git_state()
+    states: list[_SweepState] = []
+    pending: list[tuple[int, int, PreparedBatchRun, Path]] = []
 
-    cached_count = 0
-    executed_count = 0
-    run_slots: list[BatchRunResult | None] = [None] * len(prepared_list)
-    pending: list[tuple[int, PreparedBatchRun, Path]] = []
+    for sweep_idx, (sweep, reagents) in enumerate(sweeps):
+        prepared_list = validate_stage0_sweep(sweep, registry, reagents, thermo_dir=thermo_dir)
+        state = _SweepState(sweep, reagents, prepared_list, [None] * len(prepared_list))
+        states.append(state)
+        for idx, prep in enumerate(prepared_list):
+            run_dir = results_dir / "stage0" / prep.scenario.id / prep.run_key
+            if not force:
+                cached = _try_load_cached(prep, run_dir)
+                if cached is not None:
+                    state.run_slots[idx] = cached
+                    state.cached_count += 1
+                    continue
+            pending.append((sweep_idx, idx, prep, run_dir))
+            state.executed_count += 1
 
-    for idx, prep in enumerate(prepared_list):
-        run_dir = results_dir / "stage0" / prep.scenario.id / prep.run_key
-        if not force:
-            cached = _try_load_cached(prep, run_dir)
-            if cached is not None:
-                run_slots[idx] = cached
-                cached_count += 1
-                continue
-        pending.append((idx, prep, run_dir))
-
-    failures: list[SweepFailureRecord] = []
+    pending.sort(key=lambda entry: _expected_cost_key(entry[2]))
+    outcomes: list[EngineResult | PhreeqcExecutionError] = []
+    rejected: dict[int, KineticClampError] = {}
     if pending:
-        rejected: dict[int, KineticClampError] = {}
 
         def save_completed(job_index: int, result: EngineResult) -> None:
-            scenario_index, prepared, run_dir = pending[job_index]
+            sweep_idx, scenario_index, prepared, run_dir = pending[job_index]
             try:
-                run_slots[scenario_index] = _write_batch_outputs(
+                states[sweep_idx].run_slots[scenario_index] = _write_batch_outputs(
                     prepared, result, run_dir, git_state=git_state
                 )
             except KineticClampError as exc:  # recorded as this case's failure below
                 rejected[job_index] = exc
+
+        def log_completed(
+            job_index: int, outcome: EngineResult | PhreeqcExecutionError, elapsed_s: float
+        ) -> None:
+            _, _, prepared, _ = pending[job_index]
+            failure = rejected.get(job_index) or (
+                outcome if isinstance(outcome, PhreeqcExecutionError) else None
+            )
+            status = "ok" if failure is None else f"FAILED {type(failure).__name__}: {failure}"
+            _LOG.info(
+                "%s %s %.0f s %s", prepared.scenario.id, prepared.run_key[:12], elapsed_s, status
+            )
 
         jobs = [
             PhreeqcJob(
@@ -546,32 +600,62 @@ def run_stage0_sweep(
                 database=prep.database_path,
                 overlay=prep.overlay_path,
             )
-            for _, prep, _ in pending
+            for _, _, prep, _ in pending
         ]
+        _LOG.info(
+            "Queue: %d cases from %d sweep(s), %d workers",
+            len(jobs),
+            len(states),
+            effective_workers,
+        )
         outcomes = run_phreeqc_parallel(
             jobs,
             max_workers=effective_workers,
             timeout_s=timeout_s,
-            title=f"Sweep {sweep.id}",
+            title="Sweep " + ", ".join(state.sweep.id for state in states),
             show_progress=show_progress,
             on_success=save_completed,
+            on_complete=log_completed,
         )
-        executed_count = len(pending)
-        for job_index, ((idx, prep, _), outcome) in enumerate(zip(pending, outcomes, strict=True)):
-            outcome = rejected.get(job_index, outcome)
-            if isinstance(outcome, PhreeqcExecutionError):
-                if not allow_failures:
-                    raise outcome
-                failures.append(
-                    SweepFailureRecord(
-                        scenario_index=idx,
-                        scenario_id=prep.scenario.id,
-                        run_key=prep.run_key,
-                        error_type=type(outcome).__name__,
-                        message=str(outcome),
-                    )
-                )
 
+    failures: list[list[SweepFailureRecord]] = [[] for _ in states]
+    for job_index, ((sweep_idx, idx, prep, _), outcome) in enumerate(
+        zip(pending, outcomes, strict=True)
+    ):
+        outcome = rejected.get(job_index, outcome)
+        if isinstance(outcome, PhreeqcExecutionError):
+            if not allow_failures:
+                raise outcome
+            failures[sweep_idx].append(
+                SweepFailureRecord(
+                    scenario_index=idx,
+                    scenario_id=prep.scenario.id,
+                    run_key=prep.run_key,
+                    error_type=type(outcome).__name__,
+                    message=str(outcome),
+                )
+            )
+    for sweep_failures in failures:
+        sweep_failures.sort(key=lambda record: record.scenario_index)
+
+    return [
+        _finalise_sweep(state, sweep_failures, registry, results_dir, effective_workers, git_state)
+        for state, sweep_failures in zip(states, failures, strict=True)
+    ]
+
+
+def _finalise_sweep(
+    state: _SweepState,
+    failures: list[SweepFailureRecord],
+    registry: Registry,
+    results_dir: Path,
+    effective_workers: int,
+    git_state: tuple[str, bool],
+) -> SweepRunResult:
+    """Write one sweep's summary table and manifest from its completed runs."""
+    sweep, reagents = state.sweep, state.reagents
+    prepared_list, run_slots = state.prepared, state.run_slots
+    cached_count, executed_count = state.cached_count, state.executed_count
     runs_list: list[BatchRunResult] = []
     metrics_list: list[BatchMetricsResult] = []
     summary_rows: list[dict[str, Any]] = []
