@@ -3,7 +3,8 @@
 # Sources (data/bib/references.json):
 #   dzombak1990       Dzombak & Morel (1990), ISBN 0-471-63731-9: framework, acid-base,
 #                     cation and anion constants. Chapter 10 tables, read through two
-#                     transcriptions that agree: USGS wateq4f.dat (phreeqc3 master,
+#                     transcriptions that agree on every constant used here (they differ
+#                     on anion site assignment, see below): USGS wateq4f.dat (phreeqc3 master,
 #                     SHA-256 15a0ad8ae92fc8f52182377802be26352b0ac00ba46c37f02f3bba98e98abbf6),
 #                     which gives the table numbers quoted below, and
 #   hydrogeologic1999 HydroGeoLogic (1999) for US EPA, Tables 2.1 and 2.2, which also give
@@ -13,11 +14,23 @@
 #                     Dzombak & Morel ferrihydrite model.
 #
 # Each reaction keeps the aqueous species of its source, named as Thermoddem V1.10 names it
-# (H3AsO3 is Thermoddem As(OH)3), so no other database's aqueous constants enter. Constants
-# are 25 C intrinsic values with no enthalpy; PHREEQC applies them unchanged at 104-222 C
-# (SPEC §11). Anions bind weak sites only, as in wateq4f.dat.
-# No published HFO constant: V(IV) (VO+2), Se(-II), As(-III), Cr(III) on weak sites.
-# Competitors omitted: silicate (constants not checked against their source).
+# (H3AsO3 is Thermoddem As(OH)3), so no other database's aqueous constant is written into a
+# reaction. The surface constants were still fitted with their source's aqueous model, so
+# effective sorption depends on Thermoddem's: selenite binds ~1.1 log units more strongly at
+# 25 C (Thermoddem HSeO3- pKa 7.29 vs ~8.4 in the MINTEQA2/WATEQ lineage; the gap closes to
+# ~0 by 222 C), and vanadate by 0 to ~1.6 log units depending on which MINTEQA2 V(V) set the
+# constant was fitted with. Constants are 25 C intrinsic values with no enthalpy; PHREEQC
+# holds them fixed against the species written, so effective constants against dominant
+# species drift with Thermoddem's aqueous temperature functions at 104-222 C (SPEC §11).
+# Anions bind weak sites only, as in wateq4f.dat and Appelo et al. (2002), and Dzombak &
+# Morel's type 1 sites are high-affinity cation sites (p. 92); HydroGeoLogic (1999) puts
+# anions on both site types, so strong-site anion capacity (~2.5 %) is omitted.
+# No HFO constant in dzombak1990/hydrogeologic1999/wateq4f.dat/minteq.v4.dat, so no sink:
+# V(IV) (VO+2), V(III), V(II), Cr(III) on weak sites, Cr(II), Se(-II), As(-III). Vanadate
+# has one constant (high pH, low sorption density); HydroGeoLogic (1999, p. 7) notes that
+# omitting the others gives less sorption than observed.
+# Competitors omitted: silicate. wateq4f.dat carries Swedlund & Webster (1999) H4SiO4
+# constants, not checked against their source; omitting them overstates anion sorption.
 SURFACE_MASTER_SPECIES
     Hfo_s Hfo_sOH
     Hfo_w Hfo_wOH
