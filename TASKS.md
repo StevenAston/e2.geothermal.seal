@@ -109,12 +109,26 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 - **Do:** report simulated time from inside long kinetic runs. IPhreeqc `SetBasicCallback` with a `CALLBACK(SIM_TIME, STEP_NO, "progress")` line in the first RATES program (RATES runs on every CVODE evaluation; USER_PUNCH only at output rows), added by the engine at execution time after the run key is hashed, so cached results stay valid. Spawned workers forward it at most every 30 s; sweeps log it to `--log-file`.
 - **Done when:** a hooked run returns output identical to an unhooked one, progress from inside steps reaches the sweep log, and CI passes.
 
-### T0.10e — Clean rerun and revised Stage 0 report — CHECKPOINT 2
-- **Depends:** T0.10b, T0.10c, T0.10d
+### T0.10g — Cr/V solubility check and rate-calibration sensitivity
+- **Depends:** T0.10b, T0.10c
+- **Status:** doing (claude/opus-5.5)
+- **Spec:** §6.3, §6.4, §7.3, §7.4
+- **Do:**
+    1. **Cr(III) and V solubility.** T0.10c reports about 900 mg/kgw dissolved Cr(III) under anoxic placement, which is implausible if a Cr(III) phase can precipitate. Check whether Thermoddem V1.10 (plus overlays) contains Cr(OH)₃, eskolaite (Cr₂O₃) and solubility-limiting V phases, and whether the E0.2/E0.5 runs allow them to precipitate. If they are missing or blocked, add them as a **trace-metal-only** paired sweep (like T0.10c), not as a change to the main E0.2 inputs, so main-grid run keys do not change. Confirm on 3 BOF slag cases that the change moves 2-year volume gain by under 0.5 percentage points; if it moves more, stop and report to Steve before going further.
+    2. **Rate-calibration sensitivity.** T0.10b shows model uptake 2.2× (olivine, 14 d) to 3.7× (basalt, 60 d) above experiment. Find a single dissolution-rate multiplier for the primary phases that brings olivine and basalt uptake to the measured values at the experimental durations. Apply it to BOF slag and Class C fly ash at 150 and 204 °C, 50 µm, anoxic, both precipitation models, and re-evaluate the §7.4 Gate 0 criterion on those cases. These are new run keys by design; keep the case count small.
+- **Long-run budget:** before starting any case, look up its prior wall time in the run index or manifests. Do not launch any case expected to exceed 2 hours without Steve's go-ahead.
+- **Done when:** `docs/validation/t010g.md` reports (1) which Cr/V phases exist and are allowed, and peak Cr and V with them; (2) the calibration multiplier, its fit, and whether BOF slag and Class C fly ash still pass Gate 0 with it.
+
+### T0.10e — Incremental rerun, reproduction check and revised Stage 0 report — CHECKPOINT 2
+- **Depends:** T0.10b, T0.10c, T0.10d, T0.10g
 - **Status:** todo
-- **Spec:** §7.3, §7.4, §7.5
-- **Do:** rerun all Stage 0 sweeps from a clean, committed tree with `--force` (cached manifests otherwise keep their old `git_dirty: true`). Revise `reports/stage0.md`: use equilibrium (stable-assemblage) volume as the conservative gate basis and stop calling it an upper bound on volume; express E0.3 deposits also as kg of water per litre of pore filled; add the T0.10a–T0.10c findings; re-evaluate Gate 0 against the revised §7.4 (minimum of kinetic and equilibrium 2-year gain).
-- **Done when:** every run in `stage0-run-index.csv` has `git_dirty = False`, and the revised report and Gate 0 evaluation are complete.
+- **Spec:** §5.5, §7.3, §7.4, §7.5
+- **Do:**
+    1. **Dry run.** From a clean, committed tree, run every Stage 0 sweep **without `--force`** in dry-run mode (add one if missing) and list, per experiment, cache hits and misses. Expected: only kinetic-precipitation E0.2 cases whose input changed with the T0.10a fix miss; the T0.10a reruns and T0.10d retries (already clean, already fixed) hit. If anything else misses, explain why before running it.
+    2. **Rerun misses only.** Run the cache misses from the clean tree. Any miss with a prior wall time over 2 hours needs Steve's go-ahead first.
+    3. **Reproduction check.** Force-rerun a random sample of cached cases into a scratch results folder (seeded sample; 5% of each experiment, at least 10 per experiment), **excluding any case with a prior wall time over 1 hour**. Compare tables with the cached outputs; record matches and any differences in `docs/validation/t010e-repro.md`. Byte-identical output under the same run key is the provenance evidence for cached runs; do not rewrite their old manifests. If any sampled case differs, stop and report to Steve.
+    4. **Report.** Recompute all metrics from the run outputs (not from old summary CSVs), so post-processing changes are captured. Revise `reports/stage0.md`: gate on the minimum of kinetic and equilibrium 2-year gain (§7.4); stop calling equilibrium an upper bound on volume; give E0.3 deposits as m³/kgw and kg water per litre of pore filled; add the T0.10a–T0.10d and T0.10g findings, including the rate-calibration result beside the uncalibrated gate result.
+- **Done when:** the run index marks every run as either fresh-from-clean-commit or cached-and-covered-by-the-reproduction-check; the reproduction check passes; the revised report and Gate 0 evaluation are complete.
 
 ### G0 — Gate 0 review (Steve) — CHECKPOINT 2 (decided before T0.11 starts)
 - **Depends:** T0.10e
