@@ -45,7 +45,9 @@ def summarise(sweep_id: str, results_dir: Path) -> tuple[pd.DataFrame, pd.DataFr
         resolve_thermo_database("thermoddem_hp_co2_overlay.dat"),
     )
     rows = []
-    for path in sorted((results_dir / "stage0").glob(f"{sweep_id}_*/*/manifest.json")):
+    for path in sorted(
+        (results_dir / "stage0").glob(f"{sweep_id}_[0-9][0-9][0-9][0-9]_*/*/manifest.json")
+    ):
         manifest = RunManifest.model_validate_json(path.read_text(encoding="utf-8"))
         table = pd.read_parquet(path.parent / "selected_output.parquet")
         metrics = compute_batch_metrics((manifest, table), registry, reagents)
