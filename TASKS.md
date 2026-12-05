@@ -134,7 +134,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10e — Incremental rerun, reproduction check and revised Stage 0 report — CHECKPOINT 2
 - **Depends:** T0.10b, T0.10c, T0.10d, T0.10g, T0.10h
-- **Status:** todo
+- **Status:** doing (claude/opus-5.5)
 - **Spec:** §5.5, §7.3, §7.4, §7.5
 - **Do:**
     1. **Dry run.** Apply Steve's T0.10h seed scope: every kinetic-precipitation case in `e02_kinetic_grid` gets the registry growth seed (`kin.carbonate_growth_seed`, 10⁻⁶ mol/kgw). Equilibrium cases get none, so the sweep expander must apply the seed axis to kinetic cases only. From a clean, committed tree, run every Stage 0 sweep **without `--force`** in dry-run mode (add one if missing) and list, per experiment, cache hits and misses.

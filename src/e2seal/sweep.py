@@ -270,6 +270,11 @@ class Stage0SweepSpec(BaseModel):
                 f"Non-kinetic sweep '{self.id}' ({self.experiment}) requires single-valued "
                 "particle_diameters_m and precipitation_models"
             )
+        if "equilibrium" in self.precipitation_models and len(self.carbonate_seeds_mol_per_kgw) > 1:
+            # The seed applies to kinetic cases only, so equilibrium cases would repeat per seed.
+            raise ValueError(
+                f"Sweep '{self.id}' mixes equilibrium precipitation with several carbonate seeds"
+            )
         return self
 
 
@@ -408,7 +413,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
                     nucleating_tolerance_mol=sweep.nucleating_tolerance_mol,
-                    carbonate_seed_mol_per_kgw=seed,
+                    # T0.10e: the growth seed acts only on kinetic new phases.
+                    carbonate_seed_mol_per_kgw=seed if pmodel == "kinetic" else None,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
                     integration_steps_per_decade=sweep.integration_steps_per_decade,
@@ -558,6 +564,24 @@ def run_stage0_sweep(
 ) -> SweepRunResult:
     """Execute one Stage 0 sweep; see :func:`run_stage0_sweeps`."""
     return run_stage0_sweeps([(sweep, reagents)], registry, **kwargs)[0]
+
+
+def dry_run_stage0_sweeps(
+    sweeps: Sequence[tuple[Stage0SweepSpec, ReagentLibrary]],
+    registry: Registry,
+    *,
+    results_dir: Path = Path("results"),
+    thermo_dir: Path | None = None,
+) -> list[tuple[Stage0SweepSpec, list[PreparedBatchRun], list[PreparedBatchRun]]]:
+    """Split each sweep's cases into cache hits and misses without running PHREEQC."""
+    out = []
+    for sweep, reagents in sweeps:
+        hits, misses = [], []
+        for prep in validate_stage0_sweep(sweep, registry, reagents, thermo_dir=thermo_dir):
+            run_dir = results_dir / "stage0" / prep.scenario.id / prep.run_key
+            (hits if _try_load_cached(prep, run_dir) is not None else misses).append(prep)
+        out.append((sweep, hits, misses))
+    return out
 
 
 def run_stage0_sweeps(

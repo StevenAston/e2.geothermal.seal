@@ -23,6 +23,7 @@ from e2seal.registry import RegistryValidationError, load_and_validate
 from e2seal.report import render_stage0
 from e2seal.sweep import (
     BatchSweepError,
+    dry_run_stage0_sweeps,
     load_stage0_sweep,
     run_stage0_sweeps,
     validate_stage0_sweep,
@@ -350,6 +351,12 @@ def batch_sweep(
             ),
         ),
     ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            "--dry-run", help="List cache hits and misses per sweep without running anything."
+        ),
+    ] = False,
 ) -> None:
     """Expand and execute Stage 0 batch sweeps through one capped, shared worker queue."""
     if log_file is not None:
@@ -377,6 +384,17 @@ def batch_sweep(
             )
             for spec in specs
         ]
+        if dry_run:
+            for spec, hits, misses in dry_run_stage0_sweeps(
+                sweep_inputs, registry, results_dir=results_dir
+            ):
+                typer.echo(
+                    f"{spec.experiment} ({spec.id}): total={len(hits) + len(misses)}, "
+                    f"hits={len(hits)}, misses={len(misses)}"
+                )
+                for prep in misses:
+                    typer.echo(f"  miss {prep.scenario.id} {prep.run_key[:12]}")
+            return
         sweep_results = run_stage0_sweeps(
             sweep_inputs,
             registry,
