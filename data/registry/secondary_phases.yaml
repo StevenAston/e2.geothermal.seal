@@ -120,3 +120,37 @@ parameters:
     unit: "m^3/mol"
     kind: assumption
     notes: "SPEC §11 item 9: crystalline xonotlite baseline (264.8 cm^3/mol) where Thermoddem omits -Vm."
+
+  # T0.10g trace solubility phases (used only by trace_phases runs). Formula mass divided by
+  # a handbook density, not checked against a source (SPEC §11 item 11). At most about
+  # 0.02 mol/kgw of Cr or V can precipitate, so a 20% error in any of these volumes moves the
+  # two-year volume gain by under 0.05 percentage points.
+  - id: sec.cr_hydroxide.molar_volume
+    value: 3.0e-5
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 11: Cr(OH)3, 103.0 g/mol at an assumed density of about 3.4 g/cm^3; Thermoddem gives no V for it."
+
+  - id: sec.eskolaite.molar_volume
+    value: 2.912e-5
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 11: Cr2O3, 151.99 g/mol at 5.22 g/cm^3."
+
+  - id: sec.shcherbinaite.molar_volume
+    value: 5.413e-5
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 11: V2O5, 181.88 g/mol at 3.36 g/cm^3."
+
+  - id: sec.karelianite.molar_volume
+    value: 3.078e-5
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 11: V2O3, 149.88 g/mol at 4.87 g/cm^3."
+
+  - id: sec.vanadium_dioxide.molar_volume
+    value: 3.630e-5
+    unit: "m^3/mol"
+    kind: assumption
+    notes: "SPEC §11 item 11: V2O4 (2 VO2), 165.88 g/mol at 4.57 g/cm^3."

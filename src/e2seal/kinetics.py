@@ -30,6 +30,10 @@ class KineticControls(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, frozen=True)
     output_times_s: tuple[PositiveFloat, ...] = Field(min_length=1)
     tolerance_mol: PositiveFloat = 1e-10
+    # T0.10g: CVODE -tol for the nucleating new phases only (NUCLEATING_SECONDARIES). A 1e-8 mol
+    # tolerance hides the first nuclei, so CVODE can clamp them to zero (T0.10a mode B); a
+    # tolerance this small on every reactant is far too slow. None keeps tolerance_mol.
+    nucleating_tolerance_mol: PositiveFloat | None = None
     cell: int = Field(default=1, gt=0, strict=True)
     steps_per_decade: int = Field(default=0, ge=0, strict=True)
     integration_anchor_s: PositiveFloat = 1.0
@@ -143,6 +147,9 @@ _SECONDARIES = {
 }
 # Kinetic reactant name -> database phase for each newly precipitated product.
 SECONDARY_REACTANTS = {f"secondary_{profile}": phase for phase, profile in _SECONDARIES.items()}
+# New phases that start from nuclei alone in every case. Quartz and chalcedony are seeded by
+# primary quartz where present (T0.10g per-phase tolerance).
+NUCLEATING_SECONDARIES = frozenset({"secondary_calcite", "secondary_magnesite"})
 
 
 class _Parameters:
@@ -238,6 +245,7 @@ def build_kinetics(
     controls: KineticControls,
     *,
     kinetic_secondaries: bool = True,
+    primary_rate_multiplier: float = 1.0,
 ) -> KineticBlocks:
     """Build reactions for (reagent, kg) loads. An empty load permits fluid-only precipitation."""
     _positive(diameter_m, "diameter_m")
@@ -261,8 +269,12 @@ def build_kinetics(
             if phase not in _LAWS:
                 raise RegistryValidationError(f"No dissolution law for '{name}' ({phase})")
             mass = mass_kg * component.mass_fraction.value
+            # The multiplier scales reactive area only; seed areas below use the unscaled area.
             solids[name] = _Solid(
-                name, phase, mass / component.molar_mass.value, mass * area_per_kg
+                name,
+                phase,
+                mass / component.molar_mass.value,
+                mass * area_per_kg * primary_rate_multiplier,
             )
             glass = (reagent.id, component.name, phase) == ("basalt", "basaltic_glass", "Diopside")
             programs.append(
@@ -288,7 +300,7 @@ def build_kinetics(
                 phase,
                 0,
                 6 * volume / crystal_d,
-                tuple(s.area / s.moles ** (2 / 3) for s in seeds),
+                tuple(s.area / primary_rate_multiplier / s.moles ** (2 / 3) for s in seeds),
             )
             programs.append(
                 _template("secondary_rate.bas").substitute(
@@ -311,7 +323,14 @@ def build_kinetics(
         rates=_template("rates.pqi").substitute(programs="\n".join(programs)),
         kinetics=_template("kinetics.pqi").substitute(
             cell=controls.cell,
-            reactants="\n".join(s.inventory(controls.tolerance_mol) for s in solids.values()),
+            reactants="\n".join(
+                s.inventory(
+                    controls.nucleating_tolerance_mol
+                    if controls.nucleating_tolerance_mol and s.name in NUCLEATING_SECONDARIES
+                    else controls.tolerance_mol
+                )
+                for s in solids.values()
+            ),
             durations=" ".join(durations),
         ),
         parameter_ids=tuple(sorted(params.ids)),

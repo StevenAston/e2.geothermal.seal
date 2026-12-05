@@ -1,0 +1,8 @@
+$overlay
+SURFACE 2 Dzombak-Morel HFO sites on newly precipitated secondary $host_phase (T0.10c)
+    -equilibrate 1
+    Hfo_wOH  $host_phase  equilibrium_phase  $weak_sites_per_mol  $area_m2_per_mol
+    Hfo_sOH  $host_phase  equilibrium_phase  $strong_sites_per_mol
+USER_PUNCH 1
+    -headings sorbed_Cr sorbed_V sorbed_Ni sorbed_As sorbed_Se
+    10 PUNCH SURF("Cr", "Hfo"), SURF("V", "Hfo"), SURF("Ni", "Hfo"), SURF("As", "Hfo"), SURF("Se", "Hfo")

@@ -1,0 +1,33 @@
+schema_version: "1"
+id: e05_trace_sinks
+name: "E0.5 trace-metal sinks (T0.10c)"
+experiment: E0.5
+description: "T0.10c: E0.2 kinetic waste cases rerun without and with Dzombak-Morel HFO sorption on newly precipitated secondary iron oxide (4 wastes x 4 temperatures x 3 particle diameters x 2 redox modes x 2 sorption options = 192 runs)."
+reagent_ids:
+  - bof_slag
+  - bayer_red_mud
+  - fly_ash_f
+  - fly_ash_c
+temperatures_k:
+  - temp_a_cooled
+  - 423.15
+  - temp_a_initial
+  - temp_b_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 1.0e-5
+  - 5.0e-5
+  - 2.0e-4
+redox_modes:
+  - anoxic
+  - oxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+trace_sorption_options:
+  - false
+  - true

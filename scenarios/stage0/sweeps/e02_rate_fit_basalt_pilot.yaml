@@ -1,0 +1,33 @@
+schema_version: "1"
+id: e02_rate_fit_basalt_pilot
+name: "E0.2 basalt rate-fit pilot, per-phase nucleation tolerance (T0.10g)"
+experiment: E0.2
+description: "T0.10g: the T0.10b basalt comparison case (anoxic, 50 um, kinetic precipitation) at multiplier 0.03, before the full refit, sampled at the experimental durations (Rosenbauer et al. (2012), 60 d). Rerun of e02_rate_fit_basalt with a 1e-12 mol CVODE tolerance on secondary calcite and magnesite only: at 1e-8 mol every case up to 0.15 held calcite at exactly zero (T0.10a mode-B clamp)."
+reagent_ids:
+  - basalt
+temperatures_k:
+  - temp_a_cooled
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+output_times_s:
+  - 1.0
+  - 10.0
+  - 100.0
+  - 1000.0
+  - 10000.0
+  - 86400.0
+  - 864000.0
+  - 5184000.0
+primary_rate_multipliers:
+  - 0.03
+nucleating_tolerance_mol: 1.0e-12

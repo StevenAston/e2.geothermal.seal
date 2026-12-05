@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import CoolProp.CoolProp as CP
+import pandas as pd
 import pytest
 
 from e2seal.engine import (
@@ -283,3 +284,74 @@ def test_run_phreeqc_parallel_on_success_callback() -> None:
     assert isinstance(res_multi[1], PhreeqcExecutionError)
     assert isinstance(res_multi[2], EngineResult)
     assert sorted(seen_multi) == [0, 2]
+
+    # on_complete fires once per job for every outcome, failures included.
+    finished: dict[int, tuple[str, float]] = {}
+    run_phreeqc_parallel(
+        [good_job, bad_job],
+        max_workers=2,
+        timeout_s=30.0,
+        show_progress=False,
+        on_complete=lambda idx, res, elapsed: finished.__setitem__(
+            idx, (type(res).__name__, elapsed)
+        ),
+    )
+    assert finished[0][0] == "EngineResult"
+    assert finished[1][0] == "PhreeqcExecutionError"
+    assert all(elapsed >= 0.0 for _, elapsed in finished.values())
+
+
+_KINETIC_INPUT = """RATES
+Calcite
+  -start
+  10 rate = 1e-6 * (1 - SR("Calcite"))
+  20 SAVE rate * TIME
+  -end
+SOLUTION 1
+END
+USE solution 1
+INCREMENTAL_REACTIONS true
+KINETICS 1
+Calcite
+  -m0 1
+  -steps 100 1000 10000
+  -cvode true
+SELECTED_OUTPUT 1
+  -reset false
+USER_PUNCH 1
+  -headings t ca
+  10 PUNCH SIM_TIME, TOT("Ca")
+END
+"""
+
+
+def test_progress_reports_integration_without_changing_results() -> None:
+    db_path = resolve_thermo_database("phreeqc.dat")
+    plain = run_phreeqc(_KINETIC_INPUT, db_path)
+    seen: list[tuple[float, int]] = []
+    hooked = run_phreeqc(
+        _KINETIC_INPUT, db_path, on_progress=lambda t, step: seen.append((t, step))
+    )
+    pd.testing.assert_frame_equal(plain.table, hooked.table, check_exact=True)
+    assert plain.warnings == hooked.warnings
+    # Fires inside steps, not only at output rows, and stays within the simulated span.
+    times = [t for t, _ in seen]
+    assert len(seen) > len(plain.table)
+    assert {step for _, step in seen} == {1, 2, 3}
+    assert 0.0 <= min(times) and max(times) <= 100 + 1000 + 10000
+    assert any(1100 < t < 11100 for t in times)
+
+
+def test_parallel_progress_is_forwarded_per_job() -> None:
+    db_path = resolve_thermo_database("phreeqc.dat")
+    job = PhreeqcJob(input_text=_KINETIC_INPUT, database=db_path)
+    seen: list[int] = []
+    run_phreeqc_parallel(
+        [job, job],
+        max_workers=2,
+        timeout_s=60.0,
+        show_progress=False,
+        on_progress=lambda idx, t, step: seen.append(idx),
+    )
+    # The first rate evaluation in each job is always reported.
+    assert sorted(set(seen)) == [0, 1]

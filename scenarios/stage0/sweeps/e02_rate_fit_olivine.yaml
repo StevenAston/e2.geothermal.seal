@@ -1,0 +1,39 @@
+schema_version: "1"
+id: e02_rate_fit_olivine
+name: "E0.2 primary-rate multiplier fit, olivine (T0.10g)"
+experiment: E0.2
+description: "T0.10g: the T0.10b olivine comparison case (anoxic, 50 um, kinetic precipitation) at several primary dissolution-rate multipliers, sampled at the experimental durations (Garcia et al. (2010), 14, 28 and 56 d)."
+reagent_ids:
+  - olivine
+temperatures_k:
+  - 423.15
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+output_times_s:
+  - 1.0
+  - 10.0
+  - 100.0
+  - 1000.0
+  - 10000.0
+  - 86400.0
+  - 864000.0
+  - 1209600.0
+  - 2419200.0
+  - 4838400.0
+primary_rate_multipliers:
+  - 0.015
+  - 0.026
+  - 0.04
+  - 0.03
+  - 0.1
+  - 0.15

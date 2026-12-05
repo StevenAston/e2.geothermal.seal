@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Annotated
 
@@ -20,7 +21,12 @@ from e2seal.engine import PhreeqcExecutionError, resolve_thermo_database
 from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import RegistryValidationError, load_and_validate
 from e2seal.report import render_stage0
-from e2seal.sweep import BatchSweepError, load_stage0_sweep, run_stage0_sweep, validate_stage0_sweep
+from e2seal.sweep import (
+    BatchSweepError,
+    load_stage0_sweep,
+    run_stage0_sweeps,
+    validate_stage0_sweep,
+)
 
 DEFAULT_DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
 DEFAULT_OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"
@@ -334,36 +340,53 @@ def batch_sweep(
         bool,
         typer.Option("--no-progress", help="Disable progress bar output."),
     ] = False,
+    log_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--log-file",
+            help=(
+                "Append timestamped lines here: one per finished case (elapsed time, failures) "
+                "and in-run kinetic progress (simulated day) every 30 s per running case."
+            ),
+        ),
+    ] = None,
 ) -> None:
-    """Expand and execute Stage 0 batch sweeps with caching and capped worker parallelism."""
+    """Expand and execute Stage 0 batch sweeps through one capped, shared worker queue."""
+    if log_file is not None:
+        handler = logging.FileHandler(log_file, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+        sweep_logger = logging.getLogger("e2seal.sweep")
+        sweep_logger.addHandler(handler)
+        sweep_logger.setLevel(logging.INFO)
     try:
         specs = [load_stage0_sweep(path) for path in sweeps]
         registry, bibliography = load_and_validate(registry_dir, bib)
         effective_timeout: float | None = None if timeout == 0.0 else timeout
 
-        sweep_results = []
-        for spec in specs:
-            reagent_lib = load_and_validate_reagents(
-                reagents_dir,
-                bibliography,
-                resolve_thermo_database(spec.database),
-                overlay_path=(
-                    resolve_thermo_database(spec.overlay) if spec.overlay is not None else None
+        sweep_inputs = [
+            (
+                spec,
+                load_and_validate_reagents(
+                    reagents_dir,
+                    bibliography,
+                    resolve_thermo_database(spec.database),
+                    overlay_path=(
+                        resolve_thermo_database(spec.overlay) if spec.overlay is not None else None
+                    ),
                 ),
             )
-            sweep_results.append(
-                run_stage0_sweep(
-                    spec,
-                    registry,
-                    reagent_lib,
-                    results_dir=results_dir,
-                    force=force,
-                    max_workers=workers,
-                    timeout_s=effective_timeout,
-                    allow_failures=allow_failures,
-                    show_progress=not no_progress,
-                )
-            )
+            for spec in specs
+        ]
+        sweep_results = run_stage0_sweeps(
+            sweep_inputs,
+            registry,
+            results_dir=results_dir,
+            force=force,
+            max_workers=workers,
+            timeout_s=effective_timeout,
+            allow_failures=allow_failures,
+            show_progress=not no_progress,
+        )
     except (
         RegistryValidationError,
         BatchSweepError,

@@ -1,0 +1,34 @@
+schema_version: "1"
+id: e05_trace_phases
+name: "E0.5 trace-metal solubility phases (T0.10g)"
+experiment: E0.5
+description: "T0.10g: the T0.10c no-sorption E0.5 cases rerun with Cr(III) and V oxide solubility phases allowed (4 wastes x 4 temperatures x 3 particle diameters x 2 redox modes = 96 runs). The paired runs without them are the trace_sorption=false arm of e05_trace_sinks."
+reagent_ids:
+  - bof_slag
+  - bayer_red_mud
+  - fly_ash_f
+  - fly_ash_c
+temperatures_k:
+  - temp_a_cooled
+  - 423.15
+  - temp_a_initial
+  - temp_b_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 1.0e-5
+  - 5.0e-5
+  - 2.0e-4
+redox_modes:
+  - anoxic
+  - oxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+trace_sorption_options:
+  - false
+trace_phases_options:
+  - true

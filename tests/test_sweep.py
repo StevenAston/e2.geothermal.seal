@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import logging
 import os
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from e2seal.sweep import (
     expand_stage0_sweep,
     load_stage0_sweep,
     run_stage0_sweep,
+    run_stage0_sweeps,
     validate_stage0_sweep,
 )
 
@@ -60,8 +62,22 @@ def test_canonical_stage0_sweep_grids_validate_and_expand(
     expected_counts = {
         "e01_equilibrium_grid.yaml": 504,
         "e02_kinetic_grid.yaml": 336,
+        "e02_nucleating_tol_check_basalt.yaml": 1,
+        "e02_nucleating_tol_check_fly_ash_c.yaml": 1,
+        "e02_rate_calibration.yaml": 24,
+        "e02_rate_calibration_tol.yaml": 6,
+        "e02_rate_fit_basalt.yaml": 10,
+        "e02_rate_fit_basalt_pilot.yaml": 1,
+        "e02_rate_fit_basalt_tol.yaml": 10,
+        "e02_rate_fit_olivine.yaml": 6,
         "e03_thermal_step_grid.yaml": 63,
         "e04_cooling_step_grid.yaml": 9,
+        "e05_trace_sinks.yaml": 192,
+        "e05_trace_sinks_bof_hematite_2.yaml": 24,
+        "e05_trace_sinks_bof_hematite_90.yaml": 24,
+        "e05_trace_phases.yaml": 96,
+        "e05_trace_phases_check.yaml": 4,
+        "e05_trace_phases_check_10um.yaml": 1,
     }
     sweep_files = sorted(SWEEPS_DIR.glob("*.yaml"))
     assert [p.name for p in sweep_files] == sorted(expected_counts)
@@ -264,7 +280,7 @@ def test_sweep_allow_failures_and_cli_and_unit_isolation(
     runner = CliRunner()
     val = runner.invoke(app, ["validate"])
     assert val.exit_code == 0, val.output
-    assert "4 sweeps" in val.output
+    assert f"{len(list(SWEEPS_DIR.glob('*.yaml')))} sweeps" in val.output
 
     small_sweep_yaml = tmp_path / "cli_sweep.yaml"
     small_sweep_yaml.write_text(
@@ -309,3 +325,108 @@ pressures_pa:
     )
     assert out2.exit_code == 0, out2.output
     assert "executed=0, cached=2" in out2.output
+
+
+def test_sweeps_share_one_queue_longest_first_and_match_separate_runs(
+    assets: tuple[Registry, ReagentLibrary],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    registry, reagents = assets
+    cold = Stage0SweepSpec(
+        id="shared_cold",
+        name="shared queue, cold",
+        experiment="E0.1",
+        reagent_ids=("basalt", "lime"),
+        temperatures_k=(377.15,),
+    )
+    hot = cold.model_copy(update={"id": "shared_hot", "temperatures_k": (473.15,)})
+    separate = [
+        run_stage0_sweep(
+            spec, registry, reagents, results_dir=tmp_path / "sep", show_progress=False
+        )
+        for spec in (cold, hot)
+    ]
+
+    calls: list[list[str]] = []
+    real_parallel = sweep_mod.run_phreeqc_parallel
+
+    def _spy(jobs, **kwargs):  # type: ignore[no-untyped-def]
+        calls.append([job.input_text for job in jobs])
+        return real_parallel(jobs, **kwargs)
+
+    monkeypatch.setattr(sweep_mod, "run_phreeqc_parallel", _spy)
+    with caplog.at_level(logging.INFO, logger="e2seal.sweep"):
+        shared = run_stage0_sweeps(
+            [(cold, reagents), (hot, reagents)],
+            registry,
+            results_dir=tmp_path / "shared",
+            max_workers=2,
+            show_progress=False,
+        )
+
+    # One queue for both sweeps, hottest cases dispatched first.
+    assert len(calls) == 1 and len(calls[0]) == 4
+    hot_inputs = {run.input_text for run in validate_stage0_sweep(hot, registry, reagents)}
+    assert set(calls[0][:2]) == hot_inputs
+    # One timestamped log line per finished case, naming its scenario.
+    done = [r.getMessage() for r in caplog.records if r.getMessage().endswith(" ok")]
+    assert len(done) == 4
+    assert {line.split()[0] for line in done} == {
+        run.scenario.id
+        for spec in (cold, hot)
+        for run in validate_stage0_sweep(spec, registry, reagents)
+    }
+    # Each sweep keeps its own manifest, case order and results.
+    for sep, sh in zip(separate, shared, strict=True):
+        assert sh.manifest.sweep_id == sep.manifest.sweep_id
+        assert sh.manifest.run_keys == sep.manifest.run_keys
+        assert (sh.manifest.executed_count, sh.manifest.cached_count) == (2, 0)
+        pd.testing.assert_frame_equal(
+            sh.summary_table.drop(columns=["from_cache"]),
+            sep.summary_table.drop(columns=["from_cache"]),
+            rtol=1e-12,
+            atol=1e-15,
+        )
+
+
+def test_shared_queue_failure_finalises_clean_sweeps_then_raises(
+    assets: tuple[Registry, ReagentLibrary],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    registry, reagents = assets
+    clean = Stage0SweepSpec(
+        id="fail_clean",
+        name="clean sweep",
+        experiment="E0.1",
+        reagent_ids=("lime",),
+        temperatures_k=(377.15,),
+    )
+    broken = clean.model_copy(update={"id": "fail_broken", "temperatures_k": (473.15,)})
+    broken_inputs = {run.input_text for run in validate_stage0_sweep(broken, registry, reagents)}
+    real_parallel = sweep_mod.run_phreeqc_parallel
+
+    def _fail_broken(jobs, **kwargs):  # type: ignore[no-untyped-def]
+        outcomes = real_parallel(jobs, **kwargs)
+        return [
+            engine_mod.PhreeqcExecutionError("injected") if job.input_text in broken_inputs else o
+            for job, o in zip(jobs, outcomes, strict=True)
+        ]
+
+    monkeypatch.setattr(sweep_mod, "run_phreeqc_parallel", _fail_broken)
+    with pytest.raises(engine_mod.PhreeqcExecutionError, match="injected"):
+        run_stage0_sweeps(
+            [(broken, reagents), (clean, reagents)],
+            registry,
+            results_dir=tmp_path,
+            max_workers=2,
+            show_progress=False,
+        )
+    sweeps_dir = tmp_path / "stage0" / "sweeps"
+    assert (sweeps_dir / "fail_clean" / "sweep_manifest.json").is_file()
+    assert not (sweeps_dir / "fail_broken").exists()
+
+    with pytest.raises(BatchSweepError, match="Duplicate sweep ids"):
+        run_stage0_sweeps([(clean, reagents), (clean, reagents)], registry, results_dir=tmp_path)

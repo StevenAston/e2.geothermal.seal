@@ -1,0 +1,42 @@
+parameters:
+  - id: trace.hfo.weak_site_density
+    value: 0.2
+    unit: mol/mol
+    kind: sourced
+    source:
+      key: dzombak1990
+      locator: "§5.3, pp. 92-94: type 2 sites fixed at the approximate median 0.2 mol/mol Fe"
+    notes: "Weak (type 2) HFO surface sites per mole of Fe. T0.10c applies it to secondary Hematite (SPEC §11)."
+
+  - id: trace.hfo.strong_site_density
+    value: 0.005
+    unit: mol/mol
+    kind: sourced
+    source:
+      key: dzombak1990
+      locator: "§5.3, pp. 92-93: type 1 sites fixed at 0.005 mol/mol Fe, the mean of the experimental range"
+    notes: "Strong (type 1) HFO surface sites per mole of Fe. T0.10c applies it to secondary Hematite (SPEC §11)."
+
+  - id: trace.hfo.specific_surface_area
+    value: 6.0e5
+    unit: m^2/kg
+    kind: sourced
+    source:
+      key: dzombak1990
+      locator: "§5.2, pp. 90-91: 600 m^2/g, the estimate recommended by Davis and co-workers"
+    notes: "HFO specific surface area (600 m^2/g)."
+
+  - id: trace.hfo.molar_mass_per_fe
+    value: 0.089
+    unit: kg/mol
+    kind: sourced
+    source:
+      key: dzombak1990
+      locator: "§5.3, p. 92: stoichiometry Fe2O3.H2O, 89 g HFO/mol Fe"
+    notes: "HFO formula mass per mole of Fe (89 g/mol), used with the specific area to give m^2 per mole of host phase."
+
+  - id: trace.hematite.specific_surface_area
+    value: 9.0e4
+    unit: m^2/kg
+    kind: assumption
+    notes: "SPEC §11 item 10: top of the 2-90 m^2/g hematite range quoted by Velarde-Apaza et al. (2025, Water 17:53, doi:10.3390/w17010053), who attribute it to Benjamin et al. (1996, Water Res. 30:2609); the primary table was not checked. T0.10c BOF slag sensitivity only; 2 m^2/g is run as a registry override."

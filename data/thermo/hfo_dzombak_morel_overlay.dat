@@ -1,0 +1,111 @@
+# T0.10c hydrous ferric oxide (HFO) diffuse-double-layer surface complexation overlay.
+#
+# Sources (data/bib/references.json):
+#   dzombak1990       Dzombak & Morel (1990), ISBN 0-471-63731-9: framework, acid-base,
+#                     cation and anion constants. Chapter 10 tables, read through two
+#                     transcriptions that agree on every constant used here (they differ
+#                     on anion site assignment, see below): USGS wateq4f.dat (phreeqc3 master,
+#                     SHA-256 15a0ad8ae92fc8f52182377802be26352b0ac00ba46c37f02f3bba98e98abbf6),
+#                     which gives the table numbers quoted below, and
+#   hydrogeologic1999 HydroGeoLogic (1999) for US EPA, Tables 2.1 and 2.2, which also give
+#                     the Cr(III), chromate and vanadate constants that wateq4f.dat lacks
+#                     and mark the LFER estimates (flagged LFER below).
+#   appelo2002        Appelo et al. (2002), Table 1: carbonate and Fe(II), fitted to the
+#                     Dzombak & Morel ferrihydrite model.
+#
+# Each reaction keeps the aqueous species of its source, named as Thermoddem V1.10 names it
+# (H3AsO3 is Thermoddem As(OH)3), so no other database's aqueous constant is written into a
+# reaction. The surface constants were still fitted with their source's aqueous model, so
+# effective sorption depends on Thermoddem's: selenite binds ~1.1 log units more strongly at
+# 25 C (Thermoddem HSeO3- pKa 7.29 vs ~8.4 in the MINTEQA2/WATEQ lineage; the gap closes to
+# ~0 by 222 C), and vanadate by 0 to ~1.6 log units depending on which MINTEQA2 V(V) set the
+# constant was fitted with. Constants are 25 C intrinsic values with no enthalpy; PHREEQC
+# holds them fixed against the species written, so effective constants against dominant
+# species drift with Thermoddem's aqueous temperature functions at 104-222 C (SPEC §11).
+# Anions bind weak sites only, as in wateq4f.dat and Appelo et al. (2002), and Dzombak &
+# Morel's type 1 sites are high-affinity cation sites (p. 92); HydroGeoLogic (1999) puts
+# anions on both site types, so strong-site anion capacity (~2.5 %) is omitted.
+# No HFO constant in dzombak1990/hydrogeologic1999/wateq4f.dat/minteq.v4.dat, so no sink:
+# V(IV) (VO+2), V(III), V(II), Cr(III) on weak sites, Cr(II), Se(-II), As(-III). Vanadate
+# has one constant (high pH, low sorption density); HydroGeoLogic (1999, p. 7) notes that
+# omitting the others gives less sorption than observed.
+# Competitors omitted: silicate. wateq4f.dat carries Swedlund & Webster (1999) H4SiO4
+# constants, not checked against their source; omitting them overstates anion sorption.
+SURFACE_MASTER_SPECIES
+    Hfo_s Hfo_sOH
+    Hfo_w Hfo_wOH
+SURFACE_SPECIES
+# Acid-base [dzombak1990 table 5.7]
+    Hfo_sOH = Hfo_sOH
+        log_k 0
+    Hfo_sOH + H+ = Hfo_sOH2+
+        log_k 7.29
+    Hfo_sOH = Hfo_sO- + H+
+        log_k -8.93
+    Hfo_wOH = Hfo_wOH
+        log_k 0
+    Hfo_wOH + H+ = Hfo_wOH2+
+        log_k 7.29
+    Hfo_wOH = Hfo_wO- + H+
+        log_k -8.93
+# Calcium, competitor [dzombak1990 table 10.1; hydrogeologic1999 table 2.1]
+    Hfo_sOH + Ca+2 = Hfo_sOHCa+2
+        log_k 4.97
+    Hfo_wOH + Ca+2 = Hfo_wOCa+ + H+
+        log_k -5.85
+# Magnesium, competitor, LFER [dzombak1990 table 10.5; hydrogeologic1999 table 2.1]
+    Hfo_wOH + Mg+2 = Hfo_wOMg+ + H+
+        log_k -4.6
+# Iron(II), competitor [appelo2002 table 1]
+    Hfo_sOH + Fe+2 = Hfo_sOFe+ + H+
+        log_k -0.95
+    Hfo_wOH + Fe+2 = Hfo_wOFe+ + H+
+        log_k -2.98
+    Hfo_wOH + Fe+2 + H2O = Hfo_wOFeOH + 2H+
+        log_k -11.55
+# Nickel [dzombak1990 table 10.2; weak site LFER, table 10.5; hydrogeologic1999 table 2.1]
+    Hfo_sOH + Ni+2 = Hfo_sONi+ + H+
+        log_k 0.37
+    Hfo_wOH + Ni+2 = Hfo_wONi+ + H+
+        log_k -2.5
+# Chromium(III), strong site only [hydrogeologic1999 table 2.1, eq. 5]
+    Hfo_sOH + Cr+3 + H2O = Hfo_sOCrOH+ + 2H+
+        log_k 2.06
+# Arsenate, As(V) [dzombak1990 table 10.6; hydrogeologic1999 table 2.2]
+    Hfo_wOH + AsO4-3 + 3H+ = Hfo_wH2AsO4 + H2O
+        log_k 29.31
+    Hfo_wOH + AsO4-3 + 2H+ = Hfo_wHAsO4- + H2O
+        log_k 23.51
+    Hfo_wOH + AsO4-3 = Hfo_wOHAsO4-3
+        log_k 10.58
+# Vanadate, V(V): the single published constant [hydrogeologic1999 table 2.2, eq. 11]
+    Hfo_wOH + VO4-3 = Hfo_wOHVO4-3
+        log_k 13.57
+# Arsenite, As(III) [dzombak1990 table 10.7; hydrogeologic1999 table 2.2]
+    Hfo_wOH + As(OH)3 = Hfo_wH2AsO3 + H2O
+        log_k 5.41
+# Carbonate, competitor [appelo2002 table 1]
+    Hfo_wOH + CO3-2 + H+ = Hfo_wOCO2- + H2O
+        log_k 12.78
+    Hfo_wOH + CO3-2 + 2H+ = Hfo_wOCO2H + H2O
+        log_k 20.37
+# Sulfate, competitor [dzombak1990 table 10.8; hydrogeologic1999 table 2.2]
+    Hfo_wOH + SO4-2 + H+ = Hfo_wSO4- + H2O
+        log_k 7.78
+    Hfo_wOH + SO4-2 = Hfo_wOHSO4-2
+        log_k 0.79
+# Selenate, Se(VI) [dzombak1990 table 10.8; hydrogeologic1999 table 2.2]
+    Hfo_wOH + SeO4-2 + H+ = Hfo_wSeO4- + H2O
+        log_k 7.73
+    Hfo_wOH + SeO4-2 = Hfo_wOHSeO4-2
+        log_k 0.8
+# Selenite, Se(IV) [dzombak1990 table 10.8; hydrogeologic1999 table 2.2]
+    Hfo_wOH + SeO3-2 + H+ = Hfo_wSeO3- + H2O
+        log_k 12.69
+    Hfo_wOH + SeO3-2 = Hfo_wOHSeO3-2
+        log_k 5.17
+# Chromate, Cr(VI) [hydrogeologic1999 table 2.2; second constant LFER]
+    Hfo_wOH + CrO4-2 + H+ = Hfo_wCrO4- + H2O
+        log_k 10.85
+    Hfo_wOH + CrO4-2 = Hfo_wOHCrO4-2
+        log_k 3.9
