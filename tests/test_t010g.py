@@ -44,6 +44,13 @@ def test_new_fields_leave_committed_run_keys_unchanged(
 ) -> None:
     """Main-grid keys must not move: rebuild T0.10c cases and match the committed run index."""
     registry, reagents = assets
+    recorded = {
+        DB: "063d44f93713d64798a9b629a91bdd423f57da3783b718b246cda6c403226a03",
+        CO2_OVERLAY: "dfe2d21a732079883c640b550d09c6f83d2b3cea99f6e6913d8a9c5a4d2c0fe0",
+    }
+    if any(sha256_file(path) != sha for path, sha in recorded.items()):
+        # A CRLF checkout changes the database hashes, and so every key (TASKS.md Proposed).
+        pytest.skip("thermo files differ from data/thermo/README.md checksums")
     committed = {
         row["scenario_id"]: row["run_key"]
         for row in csv.DictReader(Path("docs/validation/t010c-run-index.csv").open())
