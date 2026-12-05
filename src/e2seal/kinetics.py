@@ -238,6 +238,7 @@ def build_kinetics(
     controls: KineticControls,
     *,
     kinetic_secondaries: bool = True,
+    primary_rate_multiplier: float = 1.0,
 ) -> KineticBlocks:
     """Build reactions for (reagent, kg) loads. An empty load permits fluid-only precipitation."""
     _positive(diameter_m, "diameter_m")
@@ -261,8 +262,12 @@ def build_kinetics(
             if phase not in _LAWS:
                 raise RegistryValidationError(f"No dissolution law for '{name}' ({phase})")
             mass = mass_kg * component.mass_fraction.value
+            # The multiplier scales reactive area only; seed areas below use the unscaled area.
             solids[name] = _Solid(
-                name, phase, mass / component.molar_mass.value, mass * area_per_kg
+                name,
+                phase,
+                mass / component.molar_mass.value,
+                mass * area_per_kg * primary_rate_multiplier,
             )
             glass = (reagent.id, component.name, phase) == ("basalt", "basaltic_glass", "Diopside")
             programs.append(
@@ -288,7 +293,7 @@ def build_kinetics(
                 phase,
                 0,
                 6 * volume / crystal_d,
-                tuple(s.area / s.moles ** (2 / 3) for s in seeds),
+                tuple(s.area / primary_rate_multiplier / s.moles ** (2 / 3) for s in seeds),
             )
             programs.append(
                 _template("secondary_rate.bas").substitute(

@@ -77,6 +77,12 @@ SECONDARY_PHASE_MOLAR_VOLUME_IDS: dict[str, str] = {
     "Tobermorite(11A)": "sec.tobermorite_11a.molar_volume",
     "Tobermorite(14A)": "sec.tobermorite_14a.molar_volume",
     "Xonotlite": "sec.xonotlite.molar_volume",
+    # T0.10g trace solubility phases (present only when ``trace_phases`` is on).
+    "Cr(OH)3(s)": "sec.cr_hydroxide.molar_volume",
+    "Eskolaite": "sec.eskolaite.molar_volume",
+    "Shcherbinaite": "sec.shcherbinaite.molar_volume",
+    "Karelianite": "sec.karelianite.molar_volume",
+    "V2O4": "sec.vanadium_dioxide.molar_volume",
 }
 
 _TRACE_COLUMN_SPEC: tuple[tuple[str, str, str], ...] = (

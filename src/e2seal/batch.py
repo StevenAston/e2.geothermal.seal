@@ -56,6 +56,20 @@ SORPTION_HOST_FE_PER_FORMULA = 2  # Fe2O3 stoichiometry
 # Fe2O3 from IUPAC standard atomic weights (AGENTS.md Rule 1 exempted constants).
 HEMATITE_MOLAR_MASS_KG_PER_MOL = 2 * 0.055845 + 3 * 0.015999
 SorptionSiteBasis = Literal["hfo", "hematite"]
+# T0.10g trace-metal solubility phases, allowed as equilibrium secondaries only when
+# ``trace_phases`` is on. The Cr(III) phases are Thermoddem's; the V oxides come from the
+# overlay below (llnl.dat, rewritten onto VO+2).
+TRACE_SOLUBILITY_PHASES: tuple[str, ...] = (
+    "Cr(OH)3(s)",
+    "Eskolaite",
+    "Shcherbinaite",
+    "Karelianite",
+    "V2O4",
+)
+TRACE_PHASES_OVERLAY_NAME = "vanadium_llnl_overlay.dat"
+# Scenario fields added after T0.10c are left out of the run key at these defaults, so runs
+# made before the fields existed keep their keys (T0.10g).
+KEY_NEUTRAL_DEFAULTS: dict[str, Any] = {"trace_phases": False, "primary_rate_multiplier": 1.0}
 
 ExperimentId = Literal["E0.1", "E0.2", "E0.3", "E0.4", "E0.5"]
 RedoxMode = Literal["anoxic", "oxic"]
@@ -213,6 +227,11 @@ class Stage0Scenario(BaseModel):
     # "hfo": Dzombak & Morel sites per mole of Fe (upper bound). "hematite": the same sites
     # per square metre, on hematite's own specific surface area (T0.10c sensitivity).
     sorption_site_basis: SorptionSiteBasis = "hfo"
+    # T0.10g: allow Cr(III) and V oxide solubility phases (E0.2/E0.5 only).
+    trace_phases: bool = False
+    # T0.10g rate-calibration sensitivity: scales every primary phase's reactive area, and so
+    # its dissolution rate, without touching secondary seed areas.
+    primary_rate_multiplier: float = 1.0
     registry_overrides: dict[str, float] = Field(default_factory=dict)
 
     @field_validator("id", "name", "database")
@@ -223,7 +242,9 @@ class Stage0Scenario(BaseModel):
             raise ValueError("must be a non-empty string")
         return stripped
 
-    @field_validator("solid_water_ratio", "particle_diameter_m", "tolerance_mol")
+    @field_validator(
+        "solid_water_ratio", "particle_diameter_m", "tolerance_mol", "primary_rate_multiplier"
+    )
     @classmethod
     def _positive_finite(cls, value: float) -> float:
         if not math.isfinite(value) or value <= 0.0:
@@ -272,6 +293,13 @@ class Stage0Scenario(BaseModel):
             raise ValueError("trace_sorption applies only to E0.2/E0.5 kinetic batch runs")
         if self.sorption_site_basis != "hfo" and not self.trace_sorption:
             raise ValueError("sorption_site_basis needs trace_sorption")
+        if self.trace_phases and self.experiment not in ("E0.2", "E0.5"):
+            raise ValueError("trace_phases applies only to E0.2/E0.5 kinetic batch runs")
+        if self.trace_phases and self.trace_sorption:
+            # Both blocks define USER_PUNCH 1; T0.10g pairs trace phases against no sorption.
+            raise ValueError("trace_phases and trace_sorption cannot be combined")
+        if self.primary_rate_multiplier != 1.0 and self.experiment not in ("E0.2", "E0.5"):
+            raise ValueError("primary_rate_multiplier applies only to E0.2/E0.5 kinetic runs")
 
         if self.experiment in ("E0.1", "E0.2", "E0.5"):
             if self.temperature_k is None:
@@ -424,6 +452,25 @@ def _secondary_phase_list(
     if not suppress_dolomite:
         phases.append("Dolomite")
     return tuple(phases)
+
+
+_NO_DEFAULT = object()
+
+
+def _render_trace_phases_block(thermo_dir: Path | None) -> tuple[str, str]:
+    """Render the T0.10g V-oxide overlay plus saturation indices of every trace phase."""
+    overlay_path = resolve_thermo_database(TRACE_PHASES_OVERLAY_NAME, thermo_dir=thermo_dir)
+    headings = " ".join(f"si_{name}" for name in TRACE_SOLUBILITY_PHASES)
+    punch = ", ".join(f'SI("{name}")' for name in TRACE_SOLUBILITY_PHASES)
+    text = "\n".join(
+        (
+            overlay_path.read_text(encoding="utf-8").rstrip(),
+            "USER_PUNCH 1",
+            f"    -headings {headings}",
+            f"    10 PUNCH {punch}",
+        )
+    )
+    return text, sha256_file(overlay_path)
 
 
 def _render_surface_block(
@@ -589,7 +636,11 @@ def compute_run_key(
     payload = {
         "batch_schema_version": BATCH_SCHEMA_VERSION,
         "engine_schema_version": ENGINE_SCHEMA_VERSION,
-        "scenario": scenario.model_dump(mode="json"),
+        "scenario": {
+            key: value
+            for key, value in scenario.model_dump(mode="json").items()
+            if KEY_NEUTRAL_DEFAULTS.get(key, _NO_DEFAULT) != value
+        },
         "resolved_inputs": resolved_inputs,
         "used_parameters": used_parameters,
         "used_reagents": reagents_payload,
@@ -716,6 +767,8 @@ def build_batch_experiment(
             include_kinetic_secondaries=not is_kinetic_sec,
             suppress_dolomite=scenario.suppress_dolomite,
         )
+        if scenario.trace_phases:
+            secondaries += TRACE_SOLUBILITY_PHASES
         controls = KineticControls(
             output_times_s=scenario.output_times_s,
             tolerance_mol=scenario.tolerance_mol,
@@ -727,6 +780,7 @@ def build_batch_experiment(
             scenario.particle_diameter_m,
             controls,
             kinetic_secondaries=is_kinetic_sec,
+            primary_rate_multiplier=scenario.primary_rate_multiplier,
         )
         used_ids.update(blocks.parameter_ids)
         output_steps = blocks.output_steps
@@ -764,6 +818,9 @@ def build_batch_experiment(
                 eff_reg, used_ids, thermo_dir, scenario.sorption_site_basis
             )
             resolved_inputs["trace_sorption_overlay_sha256"] = sorption_sha
+        if scenario.trace_phases:
+            surface_block, phases_sha = _render_trace_phases_block(thermo_dir)
+            resolved_inputs["trace_phases_overlay_sha256"] = phases_sha
         input_text = _load_template("batch_e02.pqi").substitute(
             fluid_block=fluid_block.rstrip(),
             temp_c=f"{temp_k_to_phreeqc_c(temp_k):.4f}",

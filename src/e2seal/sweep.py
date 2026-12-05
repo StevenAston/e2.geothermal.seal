@@ -106,6 +106,8 @@ class Stage0SweepSpec(BaseModel):
     suppress_dolomite_options: tuple[bool, ...] = (True,)
     trace_sorption_options: tuple[bool, ...] = (False,)
     sorption_site_basis: SorptionSiteBasis = "hfo"
+    trace_phases_options: tuple[bool, ...] = (False,)
+    primary_rate_multipliers: tuple[float, ...] = (1.0,)
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
     cvode_steps: int = 500
@@ -148,7 +150,7 @@ class Stage0SweepSpec(BaseModel):
             raise ValueError("pressures_pa must not be empty")
         return items
 
-    @field_validator("solid_water_ratios", "particle_diameters_m")
+    @field_validator("solid_water_ratios", "particle_diameters_m", "primary_rate_multipliers")
     @classmethod
     def _valid_positive_tuples(cls, value: tuple[float, ...], info: Any) -> tuple[float, ...]:
         if not value:
@@ -166,6 +168,7 @@ class Stage0SweepSpec(BaseModel):
         "precipitation_models",
         "suppress_dolomite_options",
         "trace_sorption_options",
+        "trace_phases_options",
     )
     @classmethod
     def _non_empty_unique_options(cls, value: tuple[Any, ...], info: Any) -> tuple[Any, ...]:
@@ -351,6 +354,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             sweep.precipitation_models,
             sweep.suppress_dolomite_options,
             sweep.trace_sorption_options,
+            sweep.trace_phases_options,
+            sweep.primary_rate_multipliers,
         )
         for idx, (
             rid,
@@ -362,6 +367,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             pmodel,
             supp_dol,
             sorption,
+            phases,
+            rate_mult,
         ) in enumerate(grid):
             scenarios.append(
                 Stage0Scenario(
@@ -380,6 +387,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     suppress_dolomite=supp_dol,
                     trace_sorption=sorption,
                     sorption_site_basis=sweep.sorption_site_basis,
+                    trace_phases=phases,
+                    primary_rate_multiplier=rate_mult,
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
                     cvode_steps=sweep.cvode_steps,

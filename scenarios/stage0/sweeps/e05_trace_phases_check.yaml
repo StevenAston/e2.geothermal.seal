@@ -1,0 +1,27 @@
+schema_version: "1"
+id: e05_trace_phases_check
+name: "E0.5 trace-phase volume check, BOF slag (T0.10g)"
+experiment: E0.5
+description: "T0.10g gate before the full trace-phase sweep: anoxic BOF slag at 150 and 204 C, 50 and 200 um, with Cr(III) and V oxide phases allowed. Their two-year volume gain must stay within 0.5 percentage points of the e05_trace_sinks no-sorption runs."
+reagent_ids:
+  - bof_slag
+temperatures_k:
+  - 423.15
+  - temp_a_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+  - 2.0e-4
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+trace_sorption_options:
+  - false
+trace_phases_options:
+  - true
