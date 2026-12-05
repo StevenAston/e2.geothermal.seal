@@ -1,8 +1,8 @@
 schema_version: "1"
 id: e02_rate_fit_basalt_tol
-name: "E0.2 primary-rate multiplier fit, basalt, tight CVODE tolerance (T0.10g)"
+name: "E0.2 primary-rate multiplier fit, basalt, per-phase nucleation tolerance (T0.10g)"
 experiment: E0.2
-description: "T0.10g: the T0.10b basalt comparison case (anoxic, 50 um, kinetic precipitation) at several primary dissolution-rate multipliers, sampled at the experimental durations (Rosenbauer et al. (2012), 60 d). Rerun of e02_rate_fit_basalt at a 1e-12 mol CVODE tolerance: at 1e-8 mol every case up to 0.15 held calcite at exactly zero (T0.10a mode-B clamp)."
+description: "T0.10g: the T0.10b basalt comparison case (anoxic, 50 um, kinetic precipitation) at several primary dissolution-rate multipliers, sampled at the experimental durations (Rosenbauer et al. (2012), 60 d). Rerun of e02_rate_fit_basalt with a 1e-12 mol CVODE tolerance on secondary calcite and magnesite only: at 1e-8 mol every case up to 0.15 held calcite at exactly zero (T0.10a mode-B clamp)."
 reagent_ids:
   - basalt
 temperatures_k:
@@ -39,4 +39,4 @@ primary_rate_multipliers:
   - 0.1
   - 0.15
   - 0.25
-tolerance_mol: 1.0e-12
+nucleating_tolerance_mol: 1.0e-12

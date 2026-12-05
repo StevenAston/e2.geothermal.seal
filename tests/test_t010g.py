@@ -20,7 +20,7 @@ from e2seal.batch import (
     run_batch_scenario,
 )
 from e2seal.engine import resolve_thermo_database, sha256_file
-from e2seal.kinetics import KineticControls, build_kinetics
+from e2seal.kinetics import NUCLEATING_SECONDARIES, KineticControls, build_kinetics
 from e2seal.metrics import SECONDARY_PHASE_MOLAR_VOLUME_IDS, compute_batch_metrics
 from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import Registry, load_and_validate
@@ -58,6 +58,7 @@ def test_new_fields_leave_committed_run_keys_unchanged(
     scenarios = expand_stage0_sweep(load_stage0_sweep(SWEEPS / "e05_trace_sinks.yaml"))
     for scenario in scenarios[:4]:
         assert scenario.trace_phases is False and scenario.primary_rate_multiplier == 1.0
+        assert scenario.nucleating_tolerance_mol is None
         prepared = build_batch_experiment(scenario, registry, reagents)
         assert prepared.run_key == committed[scenario.id]
 
@@ -143,3 +144,40 @@ def test_t010g_sweeps_expand_as_documented() -> None:
         fit = expand_stage0_sweep(load_stage0_sweep(SWEEPS / f"e02_rate_fit_{name}.yaml"))
         assert {s.reagent_id for s in fit} == {reagent}
         assert len({s.primary_rate_multiplier for s in fit}) == len(fit) > 1
+
+
+def _tols(text: str) -> dict[str, float]:
+    blocks = re.findall(r"^(\w+)\n(?:    .*\n)*?    -tol ([^\n]+)", text, re.MULTILINE)
+    return {name: float(tol) for name, tol in blocks}
+
+
+def test_nucleating_tolerance_tightens_only_calcite_and_magnesite(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    registry, reagents = assets
+    base = load_stage0_scenario(E05)
+    assert base.precipitation_model == "kinetic"
+    off = build_batch_experiment(base, registry, reagents)
+    on = build_batch_experiment(
+        base.model_copy(update={"nucleating_tolerance_mol": 1e-12}), registry, reagents
+    )
+    tols_off, tols_on = _tols(off.input_text), _tols(on.input_text)
+    assert set(tols_on) == set(tols_off) and NUCLEATING_SECONDARIES <= set(tols_on)
+    for name, tol in tols_on.items():
+        expected = 1e-12 if name in NUCLEATING_SECONDARIES else base.tolerance_mol
+        assert tol == pytest.approx(expected, rel=1e-12)
+        assert tols_off[name] == pytest.approx(base.tolerance_mol, rel=1e-12)
+    assert on.run_key != off.run_key
+
+
+def test_nucleating_tolerance_rejected_without_kinetic_new_phases() -> None:
+    e05 = load_stage0_scenario(E05).model_dump()
+    with pytest.raises(ValidationError, match="nucleating_tolerance_mol applies only"):
+        Stage0Scenario.model_validate(
+            {**e05, "precipitation_model": "equilibrium", "nucleating_tolerance_mol": 1e-12}
+        )
+    e01 = load_stage0_scenario(Path("scenarios/stage0/e01_bof_slag_equilibrium.yaml"))
+    with pytest.raises(ValidationError, match="nucleating_tolerance_mol applies only"):
+        Stage0Scenario.model_validate({**e01.model_dump(), "nucleating_tolerance_mol": 1e-12})
+    with pytest.raises(ValidationError):
+        Stage0Scenario.model_validate({**e05, "nucleating_tolerance_mol": 0.0})

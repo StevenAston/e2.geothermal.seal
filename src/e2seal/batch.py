@@ -69,7 +69,11 @@ TRACE_SOLUBILITY_PHASES: tuple[str, ...] = (
 TRACE_PHASES_OVERLAY_NAME = "vanadium_llnl_overlay.dat"
 # Scenario fields added after T0.10c are left out of the run key at these defaults, so runs
 # made before the fields existed keep their keys (T0.10g).
-KEY_NEUTRAL_DEFAULTS: dict[str, Any] = {"trace_phases": False, "primary_rate_multiplier": 1.0}
+KEY_NEUTRAL_DEFAULTS: dict[str, Any] = {
+    "trace_phases": False,
+    "primary_rate_multiplier": 1.0,
+    "nucleating_tolerance_mol": None,
+}
 
 ExperimentId = Literal["E0.1", "E0.2", "E0.3", "E0.4", "E0.5"]
 RedoxMode = Literal["anoxic", "oxic"]
@@ -214,6 +218,8 @@ class Stage0Scenario(BaseModel):
     suppress_dolomite: bool = True
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
+    # T0.10g: CVODE -tol on secondary calcite and magnesite only (kinetics.NUCLEATING_SECONDARIES).
+    nucleating_tolerance_mol: float | None = None
     cvode_steps: int = 500
     bad_step_max: int = 5000
     integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
@@ -248,6 +254,13 @@ class Stage0Scenario(BaseModel):
     @classmethod
     def _positive_finite(cls, value: float) -> float:
         if not math.isfinite(value) or value <= 0.0:
+            raise ValueError(f"must be finite and > 0, got {value}")
+        return value
+
+    @field_validator("nucleating_tolerance_mol")
+    @classmethod
+    def _positive_finite_or_none(cls, value: float | None) -> float | None:
+        if value is not None and (not math.isfinite(value) or value <= 0.0):
             raise ValueError(f"must be finite and > 0, got {value}")
         return value
 
@@ -298,6 +311,12 @@ class Stage0Scenario(BaseModel):
         if self.trace_phases and self.trace_sorption:
             # Both blocks define USER_PUNCH 1; T0.10g pairs trace phases against no sorption.
             raise ValueError("trace_phases and trace_sorption cannot be combined")
+        if self.nucleating_tolerance_mol is not None and (
+            self.experiment not in ("E0.2", "E0.5") or self.precipitation_model != "kinetic"
+        ):
+            raise ValueError(
+                "nucleating_tolerance_mol applies only to E0.2/E0.5 kinetic-precipitation runs"
+            )
         if self.primary_rate_multiplier != 1.0 and self.experiment not in ("E0.2", "E0.5"):
             raise ValueError("primary_rate_multiplier applies only to E0.2/E0.5 kinetic runs")
 
@@ -772,6 +791,7 @@ def build_batch_experiment(
         controls = KineticControls(
             output_times_s=scenario.output_times_s,
             tolerance_mol=scenario.tolerance_mol,
+            nucleating_tolerance_mol=scenario.nucleating_tolerance_mol,
             steps_per_decade=scenario.integration_steps_per_decade,
         )
         blocks = build_kinetics(

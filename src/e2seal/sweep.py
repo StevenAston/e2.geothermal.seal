@@ -110,6 +110,7 @@ class Stage0SweepSpec(BaseModel):
     primary_rate_multipliers: tuple[float, ...] = (1.0,)
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
+    nucleating_tolerance_mol: float | None = None
     cvode_steps: int = 500
     bad_step_max: int = 5000
     integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
@@ -391,6 +392,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     primary_rate_multiplier=rate_mult,
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
+                    nucleating_tolerance_mol=sweep.nucleating_tolerance_mol,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
                     integration_steps_per_decade=sweep.integration_steps_per_decade,
@@ -429,6 +431,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     suppress_dolomite=supp_dol,
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
+                    nucleating_tolerance_mol=sweep.nucleating_tolerance_mol,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
                     integration_steps_per_decade=sweep.integration_steps_per_decade,

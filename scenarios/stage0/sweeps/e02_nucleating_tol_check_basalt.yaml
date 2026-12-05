@@ -1,0 +1,22 @@
+schema_version: "1"
+id: e02_nucleating_tol_check_basalt
+name: "E0.2 per-phase nucleation tolerance check, basalt (T0.10g)"
+experiment: E0.2
+description: "T0.10g: the cached clean case e02_kinetic_grid_0004_basalt (104 C) rerun with a 1e-12 mol CVODE tolerance on secondary calcite and magnesite only. At multiplier 1 it must reproduce the cached case."
+reagent_ids:
+  - basalt
+temperatures_k:
+  - temp_a_cooled
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+nucleating_tolerance_mol: 1.0e-12

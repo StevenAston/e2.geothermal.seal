@@ -62,9 +62,12 @@ def test_canonical_stage0_sweep_grids_validate_and_expand(
     expected_counts = {
         "e01_equilibrium_grid.yaml": 504,
         "e02_kinetic_grid.yaml": 336,
+        "e02_nucleating_tol_check_basalt.yaml": 1,
+        "e02_nucleating_tol_check_fly_ash_c.yaml": 1,
         "e02_rate_calibration.yaml": 24,
         "e02_rate_calibration_tol.yaml": 6,
         "e02_rate_fit_basalt.yaml": 10,
+        "e02_rate_fit_basalt_pilot.yaml": 1,
         "e02_rate_fit_basalt_tol.yaml": 10,
         "e02_rate_fit_olivine.yaml": 6,
         "e03_thermal_step_grid.yaml": 63,
@@ -74,6 +77,7 @@ def test_canonical_stage0_sweep_grids_validate_and_expand(
         "e05_trace_sinks_bof_hematite_90.yaml": 24,
         "e05_trace_phases.yaml": 96,
         "e05_trace_phases_check.yaml": 4,
+        "e05_trace_phases_check_10um.yaml": 1,
     }
     sweep_files = sorted(SWEEPS_DIR.glob("*.yaml"))
     assert [p.name for p in sweep_files] == sorted(expected_counts)

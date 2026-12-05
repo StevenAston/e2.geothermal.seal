@@ -1,0 +1,25 @@
+schema_version: "1"
+id: e05_trace_phases_check_10um
+name: "E0.5 trace-phase volume check, BOF slag, 10 um (T0.10g)"
+experiment: E0.5
+description: "T0.10g third trace-phase volume check: anoxic BOF slag at 150 C and 10 um with Cr(III) and V oxide phases allowed, paired with e05_trace_sinks_0012_bof_slag. Replaces the 204 C cases of e05_trace_phases_check, which stalled."
+reagent_ids:
+  - bof_slag
+temperatures_k:
+  - 423.15
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 1.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+trace_sorption_options:
+  - false
+trace_phases_options:
+  - true
