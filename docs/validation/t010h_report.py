@@ -29,6 +29,9 @@ GAIN_SPREAD_LIMIT = 0.01  # 1 percentage point of 2-year volume gain
 UPTAKE_SPREAD_LIMIT = 0.01  # t CO2 per t reagent
 CASE = ["reagent_id", "temperature_k", "primary_rate_multiplier"]
 CASE_LOG = re.compile(r"^\S+ \S+ (\S+) ([0-9a-f]{12}) (\d+) s (ok|FAILED)")
+SEED_ID = "kin.carbonate_growth_seed"
+# Gate 0 multipliers: olivine 14 d calibration (T0.10g) and the seeded basalt 60 d fit (§3).
+GATE_MULTIPLIERS = (0.027, 0.0111)
 
 
 def wall_times(*logs: Path) -> dict[tuple[str, str], float]:
@@ -93,6 +96,11 @@ def _runs(results: Path, pattern: str, registry, reagents, walls) -> pd.DataFram
     return pd.DataFrame([_row(d, registry, reagents, walls) for d in dirs])
 
 
+def _at_seed(runs: pd.DataFrame, seed: float) -> pd.DataFrame:
+    """Rows run at this seed (sweeps that name the registry seed keep older-default runs)."""
+    return runs[np.isclose(runs.seed_mol_per_kgw, seed, rtol=1e-9, atol=0)]
+
+
 def _seed_label(seed: float) -> str:
     return "none" if seed == 0 else f"{seed:.0e}"
 
@@ -148,10 +156,11 @@ def sensitivity_table(runs: pd.DataFrame) -> tuple[str, pd.DataFrame]:
 
 
 def refit_table(results: Path, registry, reagents, walls) -> str:
-    """Seeded multiplier fits (log-log interpolation, as in T0.10g)."""
+    """Seeded multiplier fits at the registry seed (log-log interpolation, as in T0.10g)."""
     lines = ["| Reagent | Day | Target (t/t) | Fitted multiplier |", "| --- | ---: | ---: | ---: |"]
     for name, targets in TARGETS.items():
         runs = _runs(results, f"e02_rate_fit_{name}_seeded_*", registry, reagents, walls)
+        runs = _at_seed(runs, registry.value(SEED_ID)) if not runs.empty else runs
         if runs.empty:
             continue
         for day, target in targets:
@@ -178,20 +187,29 @@ def unseeded_twins(results: Path, registry, reagents, walls) -> pd.DataFrame:
 
 
 def gate_table(seeded: pd.DataFrame, results: Path, registry, reagents, walls) -> str:
-    """SPEC §7.4 Gate 0 at 0.027 with the registry seed: min(kinetic, equilibrium) 2-year gain."""
-    eq = _runs(results, "e02_rate_calibration_[0-9]*", registry, reagents, walls)
-    eq = eq[(eq.precipitation_model == "equilibrium") & (eq.primary_rate_multiplier == 0.027)]
-    kin = seeded[
-        (seeded.primary_rate_multiplier == 0.027)
-        & np.isclose(seeded.seed_mol_per_kgw, 1e-8, rtol=1e-9, atol=0)
-    ]
+    """SPEC §7.4 Gate 0 with the registry seed: min(kinetic, equilibrium) 2-year gain."""
+    eq = pd.concat(
+        [
+            _runs(results, pattern, registry, reagents, walls)
+            for pattern in ("e02_rate_calibration_[0-9]*", "e02_rate_basalt_fit_fly_ash_c_eq_*")
+        ],
+        ignore_index=True,
+    )
+    eq = eq[eq.precipitation_model == "equilibrium"]
+    refit = _runs(results, "e02_rate_basalt_fit_fly_ash_c_[0-9]*", registry, reagents, walls)
+    kin = _at_seed(pd.concat([seeded, refit], ignore_index=True), registry.value(SEED_ID))
+    kin = kin[kin.primary_rate_multiplier.isin(GATE_MULTIPLIERS)]
     lines = [
-        "| Waste | °C | Kinetic at 2 yr | Equilibrium at 2 yr | min, at 2 yr | min, peak by 2 yr "
-        "| Clamp notes | Gate (≥ 0.10) |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Waste | °C | Multiplier | Kinetic at 2 yr | Equilibrium at 2 yr | min, at 2 yr "
+        "| min, peak by 2 yr | Clamp notes | Gate (≥ 0.10) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for _, k in kin.sort_values(CASE).iterrows():
-        e = eq[(eq.reagent_id == k.reagent_id) & np.isclose(eq.temperature_k, k.temperature_k)]
+        e = eq[
+            (eq.reagent_id == k.reagent_id)
+            & np.isclose(eq.temperature_k, k.temperature_k)
+            & np.isclose(eq.primary_rate_multiplier, k.primary_rate_multiplier)
+        ]
         if e.empty:
             continue
         e = e.iloc[0]
@@ -199,7 +217,8 @@ def gate_table(seeded: pd.DataFrame, results: Path, registry, reagents, walls) -
         lo_peak = min(k.gain_peak_by_2yr, e.gain_peak_by_2yr)
         verdict = "pass" if lo_peak >= GATE_FRACTION and not k.clamp_notes else "**fail**"
         lines.append(
-            f"| {LABELS[k.reagent_id]} | {k.temperature_k - 273.15:g} | {k.gain_at_2yr:.4f} "
+            f"| {LABELS[k.reagent_id]} | {k.temperature_k - 273.15:g} "
+            f"| {k.primary_rate_multiplier:g} | {k.gain_at_2yr:.4f} "
             f"| {e.gain_at_2yr:.4f} | {lo_at:.4f} | {lo_peak:.4f} | {k.clamp_notes} | {verdict} |"
         )
     return "\n".join(lines)
@@ -216,11 +235,17 @@ if __name__ == "__main__":
     print(sens, "\n")
     print(refit_table(results, registry, reagents, walls), "\n")
     print(gate_table(seeded, results, registry, reagents, walls), "\n")
-    fits = _runs(results, "e02_rate_fit_*_seeded_*", registry, reagents, walls)
+    fits = _at_seed(
+        _runs(results, "e02_rate_fit_*_seeded_*", registry, reagents, walls),
+        registry.value(SEED_ID),
+    )
     cols = ["scenario_id", "primary_rate_multiplier", "clamp_notes", "zero_rows_supersaturated"]
     print(fits[[*cols, "uptake_14d", "uptake_60d", "wall_s"]].to_string(index=False), "\n")
     print(
         frame[["scenario_id", "seed_mol_per_kgw", "wall_s", "clamp_notes"]].to_string(index=False)
     )
     print(f"\nGate 0 threshold {GATE_FRACTION}")
-    pd.concat([frame, fits], ignore_index=True).to_csv(OUT / "t010h-run-index.csv", index=False)
+    basalt_rate = _runs(results, "e02_rate_basalt_fit_fly_ash_c*", registry, reagents, walls)
+    pd.concat([frame, fits, basalt_rate], ignore_index=True).to_csv(
+        OUT / "t010h-run-index.csv", index=False
+    )
