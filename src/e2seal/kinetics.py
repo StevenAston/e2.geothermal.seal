@@ -148,8 +148,10 @@ _SECONDARIES = {
 # Kinetic reactant name -> database phase for each newly precipitated product.
 SECONDARY_REACTANTS = {f"secondary_{profile}": phase for phase, profile in _SECONDARIES.items()}
 # New phases that start from nuclei alone in every case. Quartz and chalcedony are seeded by
-# primary quartz where present (T0.10g per-phase tolerance).
+# primary quartz where present (T0.10g per-phase tolerance, T0.10h growth seed).
 NUCLEATING_SECONDARIES = frozenset({"secondary_calcite", "secondary_magnesite"})
+# BASIC line for the T0.10h growth seed, after the primary seed lines (101, 102, ...).
+GROWTH_SEED_LINE = 900
 
 
 class _Parameters:
@@ -246,8 +248,14 @@ def build_kinetics(
     *,
     kinetic_secondaries: bool = True,
     primary_rate_multiplier: float = 1.0,
+    growth_seed_mol: float = 0.0,
 ) -> KineticBlocks:
-    """Build reactions for (reagent, kg) loads. An empty load permits fluid-only precipitation."""
+    """Build reactions for (reagent, kg) loads. An empty load permits fluid-only precipitation.
+
+    ``growth_seed_mol`` (T0.10h) gives NUCLEATING_SECONDARIES the growth area of that many moles
+    of new crystals while supersaturated, without adding solid: at M = 0 PHREEQC's CVODE clamp
+    can otherwise hold them at zero (T0.10a mode B). Dissolution still uses M alone.
+    """
     _positive(diameter_m, "diameter_m")
     params = _Parameters(registry)
     common = {
@@ -288,12 +296,15 @@ def build_kinetics(
         for phase, profile in _SECONDARIES.items():
             name = f"secondary_{profile}"
             seeds = [s for s in solids.values() if s.phase == phase and s.moles > 0]
-            seed_lines = "\n".join(
+            lines = [
                 _template("seed_area.bas")
                 .substitute(line=101 + i, name=s.name, index=2 + i)
                 .rstrip()
                 for i, s in enumerate(seeds)
-            )
+            ]
+            if growth_seed_mol > 0 and name in NUCLEATING_SECONDARIES:
+                lines.append(f"  {GROWTH_SEED_LINE} area = area + {growth_seed_mol} * PARM(1)")
+            seed_lines = "\n".join(lines)
             volume = params.get(f"{profile}.molar_volume", "m^3/mol")
             solids[name] = _Solid(
                 name,

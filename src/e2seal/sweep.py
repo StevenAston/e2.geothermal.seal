@@ -111,6 +111,8 @@ class Stage0SweepSpec(BaseModel):
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
     nucleating_tolerance_mol: float | None = None
+    # T0.10h growth seed axis (E0.2/E0.5 kinetic only); None leaves the calcite clamp unseeded.
+    carbonate_seeds_mol_per_kgw: tuple[float | str | None, ...] = (None,)
     cvode_steps: int = 500
     bad_step_max: int = 5000
     integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
@@ -176,6 +178,17 @@ class Stage0SweepSpec(BaseModel):
         if not value:
             raise ValueError(f"{info.field_name} must not be empty")
         _ensure_no_duplicates(value, info.field_name)
+        return value
+
+    @field_validator("carbonate_seeds_mol_per_kgw")
+    @classmethod
+    def _valid_seeds(cls, value: tuple[float | str | None, ...]) -> tuple[float | str | None, ...]:
+        if not value:
+            raise ValueError("carbonate_seeds_mol_per_kgw must not be empty")
+        for item in value:
+            if isinstance(item, float) and (not math.isfinite(item) or item <= 0.0):
+                raise ValueError(f"carbonate_seeds_mol_per_kgw entries must be > 0, got {item!r}")
+        _ensure_no_duplicates(value, "carbonate_seeds_mol_per_kgw")
         return value
 
     @field_validator("tolerance_mol")
@@ -357,6 +370,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             sweep.trace_sorption_options,
             sweep.trace_phases_options,
             sweep.primary_rate_multipliers,
+            sweep.carbonate_seeds_mol_per_kgw,
         )
         for idx, (
             rid,
@@ -370,6 +384,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             sorption,
             phases,
             rate_mult,
+            seed,
         ) in enumerate(grid):
             scenarios.append(
                 Stage0Scenario(
@@ -393,6 +408,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
                     nucleating_tolerance_mol=sweep.nucleating_tolerance_mol,
+                    carbonate_seed_mol_per_kgw=seed,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
                     integration_steps_per_decade=sweep.integration_steps_per_decade,
@@ -403,6 +419,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                 )
             )
     else:
+        if sweep.carbonate_seeds_mol_per_kgw != (None,):
+            raise BatchSweepError("carbonate_seeds_mol_per_kgw applies only to E0.2/E0.5 sweeps")
         grid = itertools.product(
             sweep.reagent_ids,
             sweep.temp_a_k_list,

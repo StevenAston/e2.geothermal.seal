@@ -59,6 +59,7 @@ def test_new_fields_leave_committed_run_keys_unchanged(
     for scenario in scenarios[:4]:
         assert scenario.trace_phases is False and scenario.primary_rate_multiplier == 1.0
         assert scenario.nucleating_tolerance_mol is None
+        assert scenario.carbonate_seed_mol_per_kgw is None
         prepared = build_batch_experiment(scenario, registry, reagents)
         assert prepared.run_key == committed[scenario.id]
 
