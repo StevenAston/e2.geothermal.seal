@@ -42,7 +42,7 @@ def _inventories(text: str) -> dict[str, str]:
     return dict(re.findall(r"^(secondary_\w+)\n((?:    .*\n)+)", kinetics, re.MULTILINE))
 
 
-@pytest.mark.parametrize(("seed", "expected"), [(SEED_ID, 1e-8), (2.5e-7, 2.5e-7)])
+@pytest.mark.parametrize(("seed", "expected"), [(SEED_ID, 1e-6), (2.5e-7, 2.5e-7)])
 def test_growth_seed_adds_area_only_to_calcite_and_magnesite_growth(
     assets: tuple[Registry, ReagentLibrary], seed: float | str, expected: float
 ) -> None:

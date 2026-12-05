@@ -1045,10 +1045,10 @@ parameters:
     kind: assumption
     notes: "Effective diameter of new secondary crystallites for area per mole after nucleation. Validate against grain-size measurements."
   - id: kin.carbonate_growth_seed
-    value: 1e-8
+    value: 1e-6
     unit: "mol/kg"
     kind: assumption
-    notes: "T0.10h opt-in growth seed: new calcite and magnesite grow on the area of this many moles of crystals per kg water as well as their own, so PHREEQC's CVODE clamp cannot hold them at zero (T0.10a mode B). No solid is added. A numerical device only if results do not depend on its size; see docs/validation/t010h.md."
+    notes: "T0.10h opt-in growth seed: new calcite and magnesite grow on the area of this many moles of crystals per kg water as well as their own, so PHREEQC's CVODE clamp cannot hold them at zero (T0.10a mode B). No solid is added. A numerical device only if results do not depend on its size; see docs/validation/t010h.md. Set to 1e-6 (Steve, T0.10h): results moved at most 0.0003 in 2-year gain across 1e-10 to 1e-6, and 1e-6 sits two orders above the 1e-8 mol CVODE tolerance."
   - id: kin.calcite.molar_volume
     value: 0.0000369
     unit: "m^3/mol"

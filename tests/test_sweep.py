@@ -70,6 +70,8 @@ def test_canonical_stage0_sweep_grids_validate_and_expand(
         "e02_rate_fit_basalt_pilot.yaml": 1,
         "e02_rate_fit_basalt_tol.yaml": 10,
         "e02_rate_fit_olivine.yaml": 6,
+        "e02_rate_basalt_fit_fly_ash_c.yaml": 2,
+        "e02_rate_basalt_fit_fly_ash_c_eq.yaml": 2,
         "e02_rate_fit_basalt_seeded.yaml": 10,
         "e02_rate_fit_olivine_seeded.yaml": 8,
         "e02_seed_basalt.yaml": 8,
