@@ -448,6 +448,14 @@ def report_stage0(
         Path,
         typer.Option("--reagents-dir", help="Directory containing reagent YAML specifications."),
     ] = Path("data/reagents"),
+    repro_population: Annotated[
+        Path,
+        typer.Option(
+            "--repro-population",
+            help="CSV of cached validation runs covered by the T0.10e reproduction check "
+            "(skipped if the file is absent).",
+        ),
+    ] = Path("docs/validation/t010e-repro.csv"),
 ) -> None:
     """Evaluate Gate 0, render Stage 0 PNG/SVG figures, and build reports/stage0.md."""
     try:
@@ -457,6 +465,7 @@ def report_stage0(
             registry_dir=registry_dir,
             bib_path=bib,
             reagents_dir=reagents_dir,
+            repro_population=repro_population,
         )
     except (RegistryValidationError, BatchSweepError, FileNotFoundError, ValueError) as exc:
         typer.echo(f"Report generation failed:\n{exc}", err=True)

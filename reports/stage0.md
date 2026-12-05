@@ -1,103 +1,146 @@
 # Stage 0 Batch Geochemistry and Gate 0 Evaluation
 
-This report evaluates Stage 0 batch geochemical experiments (`E0.1`–`E0.5`) defined in [SPEC.md §7](../SPEC.md#7-stage-0--batch-geochemistry) using `PHREEQC_ThermoddemV1.10_15Dec2020.dat` paired with `thermoddem_hp_co2_overlay.dat` ([ADR 0002](../docs/adr/0002-thermodynamic-database.md)). All internal calculations preserve SI units (`K`, `Pa`, `kg`, `mol`, `m`, `s`).
+This report evaluates Stage 0 batch geochemical experiments (`E0.1`–`E0.5`) defined in [SPEC.md §7](../SPEC.md#7-stage-0--batch-geochemistry) using `PHREEQC_ThermoddemV1.10_15Dec2020.dat` paired with `thermoddem_hp_co2_overlay.dat` ([ADR 0002](../docs/adr/0002-thermodynamic-database.md)). All internal calculations preserve SI units (`K`, `Pa`, `kg`, `mol`, `m`, `s`). Every metric is recomputed from each run's manifest and `selected_output` table.
 
 ## 1. Sweep Coverage Summary
 
-| Sweep ID | Experiment | Total cases | Succeeded | Failed | Cached | Executed |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `e01_equilibrium_grid` | `E0.1` | 504 | 504 | 0 | 504 | 0 |
-| `e02_kinetic_grid` | `E0.2` | 336 | 329 | 7 | 103 | 233 |
-| `e03_thermal_step_grid` | `E0.3` | 63 | 63 | 0 | 63 | 0 |
-| `e04_cooling_step_grid` | `E0.4` | 9 | 9 | 0 | 9 | 0 |
+| Sweep ID | Experiment | Total cases | Succeeded | Failed | Cached | Executed | Commit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `e01_equilibrium_grid` | `E0.1` | 504 | 504 | 0 | 0 | 504 | `b02bad3` |
+| `e02_kinetic_grid` | `E0.2` | 336 | 335 | 1 | 0 | 336 | `b02bad3` |
+| `e03_thermal_step_grid` | `E0.3` | 63 | 63 | 0 | 0 | 63 | `b02bad3` |
+| `e04_cooling_step_grid` | `E0.4` | 9 | 9 | 0 | 0 | 9 | `b02bad3` |
+
+Run provenance in [stage0-run-index.csv](stage0-run-index.csv): cached-covered: 337; fresh: 911; not evaluated: 1. *fresh* runs ran from the clean commit above; *cached-covered* runs are cached validation runs covered by the T0.10e reproduction check ([t010e-repro.md](../docs/validation/t010e-repro.md)).
 
 ## 2. Gate 0 Evaluation (`SPEC.md` §7.4 — Proposed Thresholds)
 
-**Verdict: PASS.** At least one industrial-waste reagent satisfies both proposed Gate 0 thresholds under kinetic secondary precipitation within two Julian years (63115200 s) at 150–222 °C (423.15–495.15 K) and 25 MPa (`2.5e+07` Pa), together with positive carbonate precipitation on separated-fluid heating (`E0.3`).
+Each `E0.2` case pairs a kinetic and an equilibrium secondary-precipitation run with the same reagent, temperature, particle size and redox. Its gain is the smaller of the two arms' net solid-volume gains within two years (6.312e+07 s), and a waste passes if any case at 150–222 °C and 25 MPa reaches 10%. Equilibrium is a paired comparison, not a bound on volume: either arm can be the smaller. The value at exactly 2 years is shown beside it. Cases whose runs carry clamp notes are not evaluable; cases with a missing arm are not evaluated. `E0.3` is reported in §5, not gated. The G0 decision is Steve's.
 
-| Waste reagent | Criterion 1 (`E0.2` kinetic ≥ +10% in 2 yr at 150–222 °C, 25 MPa) | Best 2-yr gain (kinetic) | Equilibrium bound | Criterion 2 (`E0.3` > 0 carbonate) | Max `E0.3` carbonate (`m³/kgw`) | Gate 0 |
-| --- | :---: | ---: | ---: | :---: | ---: | :---: |
-| `bof_slag` (BOF slag) | PASS (15/17) | +74.07% | +69.53% | PASS (9/9) | 9.092e-08 | **PASS** |
-| `fly_ash_c` (Class C ash) | PASS (2/17) | +19.84% | +19.77% | PASS (9/9) | 4.920e-07 | **PASS** |
-| `fly_ash_f` (Class F ash) | FAIL (0/18) | +7.50% | +3.16% | FAIL (0/9) | 0.000e+00 | FAIL |
-| `bayer_red_mud` (Red mud) | FAIL (0/18) | -0.06% | -0.05% | FAIL (0/9) | 0.000e+00 | FAIL |
+### 2.1 Uncalibrated rates (primary rate multiplier 1, main grid)
 
-### Supporting Gate 0 Run Keys and Manifests
+**Verdict: PASS.** `bof_slag`, `fly_ash_c` reach the threshold in at least one evaluated case.
 
-| Waste reagent | `E0.2` supporting case & conditions | `E0.2` `run_key` | `E0.3` supporting case & step | `E0.3` `run_key` |
-| --- | --- | --- | --- | --- |
-| `bof_slag` | `e02_kinetic_grid_0108_bof_slag` (150.0 °C (423.15 K), anoxic, 10 µm) | `c33bcc3627d2` | `e03_thermal_step_grid_0026_bof_slag` (120.0 °C (393.15 K) → 221.5 °C (494.65 K)) | `006128f05a63` |
-| `fly_ash_c` | `e02_kinetic_grid_0268_fly_ash_c` (204.0 °C (477.15 K), anoxic, 50 µm) | `8b80d6bb6cd7` | `e03_thermal_step_grid_0047_fly_ash_c` (90.0 °C (363.15 K) → 221.5 °C (494.65 K)) | `6ecaa0a48471` |
-| `fly_ash_f` | `e02_kinetic_grid_0230_fly_ash_f` (221.5 °C (494.65 K), oxic, 10 µm) | `fad37d532412` | `e03_thermal_step_grid_0036_fly_ash_f` (90.0 °C (363.15 K) → 180.0 °C (453.15 K)) | `d3d6c5d97017` |
-| `bayer_red_mud` | `e02_kinetic_grid_0176_bayer_red_mud` (204.0 °C (477.15 K), anoxic, 200 µm) | `4decf041f515` | `e03_thermal_step_grid_0027_bayer_red_mud` (90.0 °C (363.15 K) → 180.0 °C (453.15 K)) | `1920e8a79fa6` |
+| Waste reagent | Cases in window | Evaluated | Not evaluable | Not evaluated | Passing (within 2 yr) | Passing (at 2 yr) | Best min gain | Its kinetic | Its equilibrium | Its min at 2 yr | Gate 0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `bof_slag` (BOF slag) | 18 | 18 | 0 | 0 | 18 | 18 | +73.50% | +73.50% | +73.50% | +73.50% | **PASS** |
+| `fly_ash_c` (Class C ash) | 18 | 18 | 0 | 0 | 18 | 18 | +27.95% | +27.95% | +27.95% | +24.04% | **PASS** |
+| `fly_ash_f` (Class F ash) | 18 | 18 | 0 | 0 | 0 | 0 | +3.16% | +7.50% | +3.16% | +3.16% | FAIL |
+| `bayer_red_mud` (Red mud) | 18 | 18 | 0 | 0 | 0 | 0 | -0.06% | -0.06% | -0.05% | -10.90% | FAIL |
 
-> *Note:* Controls (`basalt`, `olivine`) and the additive benchmark (`lime`) are excluded from the waste-only Gate 0 decision (`SPEC.md` §7.4) and evaluated separately in Section 5.
+Best case per waste, with both arms' run keys:
 
-## 3. CO₂ Uptake, Solid-Volume Gain, and Reaction Rates (Q0.1, Q0.2, Q0.6)
+| Waste reagent | Conditions | Kinetic run | Equilibrium run |
+| --- | --- | --- | --- |
+| `bof_slag` | 221.5 °C (494.65 K), anoxic, 10 µm | `e02_kinetic_grid_0132_bof_slag` (`5e6bbb0f618c`) | `e02_kinetic_grid_0133_bof_slag` (`c51c0a290a38`) |
+| `fly_ash_c` | 150.0 °C (423.15 K), anoxic, 50 µm | `e02_kinetic_grid_0256_fly_ash_c` (`a467c165d476`) | `e02_kinetic_grid_0257_fly_ash_c` (`9937eb11993e`) |
+| `fly_ash_f` | 221.5 °C (494.65 K), oxic, 10 µm | `e02_kinetic_grid_0230_fly_ash_f` (`37955bb609bb`) | `e02_kinetic_grid_0231_fly_ash_f` (`7b87d25a0aeb`) |
+| `bayer_red_mud` | 204.0 °C (477.15 K), anoxic, 200 µm | `e02_kinetic_grid_0176_bayer_red_mud` (`a726f47f2954`) | `e02_kinetic_grid_0177_bayer_red_mud` (`8f3e2d057342`) |
 
-Figure 1 compares thermodynamic carbonation capacity across the `E0.1` equilibrium sweep with two-year solid-volume changes across the `E0.2` kinetic and equilibrium-bound runs. Figure 2 resolves full kinetic trajectories from 1 s to 10 yr.
+> *Note:* Controls (`basalt`, `olivine`) and the additive benchmark (`lime`) are excluded from the waste-only Gate 0 decision (`SPEC.md` §7.4) and evaluated separately in §7.
 
-| Reagent | `E0.1` max CO₂ uptake (`t/t`) at 25 MPa, 1:1 | `E0.1` max net ΔV/V₀ | `E0.2` kinetic max 2-yr gain | High-I runs (>1 mol/kgw) |
-| --- | ---: | ---: | ---: | ---: |
-| `bof_slag` | 0.5288 | +74.21% | +74.07% | 5 |
-| `fly_ash_c` | 0.1747 | +36.13% | +28.46% | 19 |
-| `fly_ash_f` | 0.0000 | +11.73% | +7.50% | 0 |
-| `bayer_red_mud` | 0.0017 | -33.16% | -0.06% | 24 |
-| `lime` | 0.5939 | +11.60% | +11.59% | 20 |
-| `basalt` | 0.3155 | +46.46% | +53.17% | 6 |
-| `olivine` | 0.5904 | +79.21% | +89.49% | 1 |
-| `host_granitoid` | 0.0426 | -3.03% | — | 0 |
+### 2.2 Calibrated rates (T0.10g and T0.10h sweeps)
+
+The same rule at the calibrated primary-rate multipliers: 0.027 (olivine, 14 days; the adopted calibration) and 0.0111 (seeded basalt refit, 60 days; a sensitivity). All cases are 50 µm and anoxic. The kinetic arm carries the registry growth seed where such a run exists; otherwise the unseeded run is used and the seed column says so.
+
+| Waste reagent | °C | Multiplier | Kinetic seed (`mol/kgw`) | Kinetic | Equilibrium | Min within 2 yr | Min at 2 yr | Result | Kinetic run | Equilibrium run |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| `bof_slag` | 150 | 0.027 | none | +61.57% | +56.16% | +56.16% | +56.16% | **pass** | `e02_rate_calibration_0000_bof_slag` | `e02_rate_calibration_0003_bof_slag` |
+| `bof_slag` | 204 | 0.027 | 1e-06 | +61.56% | +56.26% | +56.26% | +56.26% | **pass** | `e02_seed_bof_slag_0005_bof_slag` | `e02_rate_calibration_0009_bof_slag` |
+| `fly_ash_c` | 150 | 0.027 | 1e-06 | +10.84% | +10.84% | +10.84% | +10.84% | **pass** | `e02_seed_fly_ash_c_0005_fly_ash_c` | `e02_rate_calibration_0015_fly_ash_c` |
+| `fly_ash_c` | 204 | 0.027 | 1e-06 | +11.58% | +11.58% | +11.58% | +11.58% | **pass** | `e02_seed_fly_ash_c_0011_fly_ash_c` | `e02_rate_calibration_0021_fly_ash_c` |
+| `fly_ash_c` | 150 | 0.0111 | 1e-06 | +9.34% | +9.34% | +9.34% | +9.34% | fail | `e02_rate_basalt_fit_fly_ash_c_0000_fly_ash_c` | `e02_rate_basalt_fit_fly_ash_c_eq_0000_fly_ash_c` |
+| `fly_ash_c` | 204 | 0.0111 | 1e-06 | +9.70% | +9.70% | +9.70% | +9.70% | fail | `e02_rate_basalt_fit_fly_ash_c_0001_fly_ash_c` | `e02_rate_basalt_fit_fly_ash_c_eq_0001_fly_ash_c` |
+
+## 3. Validation Findings Since the First Stage 0 Report (T0.10a–T0.10h)
+
+Numbers in this section are quoted from the linked validation reports, whose runs are mostly at older run keys. §2 recomputes the gate-relevant ones from current runs.
+
+- **T0.10a, CVODE clamp** ([t010a.md](../docs/validation/t010a.md)). The olivine uptake collapse in the first report (`e02_kinetic_grid_0072`, 0.588 t/t at 100 days to 0.0584 t/t at 1 year) was numerical: PHREEQC's CVODE clamp emptied 12.04 mol of growing magnesite while it was still supersaturated (SI +8.44). 54 of 161 cached kinetic runs were flagged. The fix integrates new kinetic phases by backward Euler with 10 output sub-intervals per decade, and rejects any run whose clamp loses at least 10⁻³ of the initial solid volume; smaller clamp notes are logged in the manifest. This report marks every `E0.2` case with a clamp note not evaluable.
+- **T0.10b, sensitivity and plausibility** ([t010b.md](../docs/validation/t010b.md)). Thirty-two nucleation perturbations moved 2-year uptake by at most 0.00233 t/t. At 204 °C every volume gain stayed within 0.011 percentage points, but at 150 °C a 100-fold prefactor moved it by up to 9.59 points (olivine; BOF slag 4.51) as silica phases swapped. Uncalibrated rates overpredict laboratory uptake: basalt 0.278 t/t at 60 days against 7.5–7.6 wt% measured (more than three times higher), olivine 0.573 t/t at 14 days against 0.256–0.264 t/t (about 2.2 times). The multiplier-1 grid in §2.1 is therefore an uncalibrated prediction biased towards early uptake. These runs predate the growth seed and are quoted, not recomputed.
+- **T0.10c, trace-metal sinks** ([t010c.md](../docs/validation/t010c.md)). Sorption on newly formed hematite, at hydrous-ferric-oxide site density (an upper bound on capacity), cut BOF slag's median peak As to 0.096–0.114 of the no-sink value and V to 0.48–0.57, and left its oxic Cr(VI) at 0.875 and Se unchanged. Red mud's V and Ni fell about 30- to 50-fold, on hematite that is recrystallised primary goethite; the fly ashes formed almost no hematite. Sorption moved 2-year volume gain by at most 0.89 points. Without a sink, oxic BOF slag reached 1.41–6.03 mmol/kgw Cr(VI) (73–314 mg/kgw) in 11 of 12 cases, while anoxic placement kept it below 2 × 10⁻¹⁶ mol/kgw, so BOF slag needs oxygen-free placement. Sorbed As, Ni and Se are upper bounds; sorbed Cr and V are not. The main-grid trace values in §6 include no sinks.
+- **T0.10d, former timeouts** ([t010d.md](../docs/validation/t010d.md)). The seven `E0.2` cases that exceeded the first 2,700 s limit all completed with the corrected solver and needed no case-specific solver settings.
+- **T0.10g, Cr and V phases and rate calibration** ([t010g.md](../docs/validation/t010g.md)). In the three BOF slag cases run (150 °C; 10, 50 and 200 µm), allowing eskolaite holds dissolved Cr near 6 × 10⁻⁶ mg/kgw against no-phase peaks of 272–1,084 mg/kgw, and V₂O₄ caps V at 0.05 mg/kgw by 2 years after an early oxidised transient of 440–487 mg/kgw. With these equilibrium phases the dissolved values are lower bounds; without them they are upper bounds. The 204 °C pair was not evaluated and the full trace-phase sweep was not launched. Fitting the primary dissolution rates to olivine uptake at 14 days gives a rate multiplier of 0.027, adopted as the calibration.
+- **T0.10h, growth seed and basalt refit** ([t010h.md](../docs/validation/t010h.md)). A growth-area floor of 10⁻⁶ mol/kgw on new calcite and magnesite (`kin.carbonate_growth_seed`, an assumption) stops the clamp holding them at zero. Across 10⁻¹⁰ to 10⁻⁶ mol/kgw it moved 2-year gain by at most 0.027 percentage points and uptake by at most 0.00054 t/t, so it is a numerical device. Every kinetic main-grid case (§2.1) carries it; §2.2 marks the calibrated arms that do not. Refitted with the seed, basalt gives a multiplier of 0.0111, 2.5 times below olivine's 0.0273. The rocks disagree, so the calibration stays 0.027; §2.2 shows 0.0111 as a sensitivity.
+
+## 4. CO₂ Uptake, Solid-Volume Gain, and Reaction Rates (Q0.1, Q0.2, Q0.6)
+
+Figure 1 compares thermodynamic carbonation capacity across the `E0.1` equilibrium sweep with two-year solid-volume changes across the paired `E0.2` kinetic and equilibrium runs. Figure 2 resolves full kinetic trajectories from 1 s to 10 yr.
+
+| Reagent | `E0.1` max CO₂ uptake (`t/t`) at 25 MPa, 1:1 | `E0.1` max net ΔV/V₀ | `E0.2` best min(kinetic, equilibrium) 2-yr gain, any temperature | `E0.2` cases not evaluable or not evaluated | High-I runs (>1 mol/kgw) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `bof_slag` | 0.5288 | +74.21% | +73.50% | 0 | 0 |
+| `fly_ash_c` | 0.1747 | +36.13% | +28.46% | 0 | 0 |
+| `fly_ash_f` | 0.0000 | +11.73% | +3.16% | 0 | 0 |
+| `bayer_red_mud` | 0.0017 | -33.16% | -0.06% | 0 | 24 |
+| `lime` | 0.5939 | +11.60% | +11.59% | 1 | 0 |
+| `basalt` | 0.3155 | +46.46% | +49.02% | 1 | 0 |
+| `olivine` | 0.5904 | +79.21% | +79.04% | 0 | 0 |
+| `host_granitoid` | 0.0426 | -3.03% | — | 0 | 0 |
 
 ![E0.1 equilibrium uptake and E0.2 two-year volume change](figures/stage0-carbonation.png)
 
-Figure 1. Top: `E0.1` equilibrium CO₂ mineralisation at 25 MPa and 1 kg reagent per kg water. Bottom: `E0.2` peak net solid-volume change within two years across kinetic and equilibrium secondary-precipitation models at 150–221.5 °C. [SVG](figures/stage0-carbonation.svg) · [E0.1 CSV](stage0-E0.1.csv) · [E0.2 CSV](stage0-E0.2.csv)
+Figure 1. Top: `E0.1` equilibrium CO₂ mineralisation at 25 MPa and 1 kg reagent per kg water. Bottom: `E0.2` peak net solid-volume change within two years for kinetic and equilibrium secondary precipitation at 150–221.5 °C (all runs, including any not evaluable). [SVG](figures/stage0-carbonation.svg) · [E0.1 CSV](stage0-E0.1.csv) · [E0.2 CSV](stage0-E0.2.csv)
 
 ![E0.2 kinetic solid-volume evolution over time](figures/stage0-kinetics-timeseries.png)
 
 Figure 2. `E0.2` kinetic time series showing net solid-volume change from 1 s to 10 yr (3.156×10⁸ s) with the proposed 2-year (+10%) Gate 0 evaluation mark. [SVG](figures/stage0-kinetics-timeseries.svg)
 
-## 4. Thermal Focusing and Cooling Precipitation (Q0.3, Q0.4)
+## 5. Thermal Focusing and Cooling Precipitation (Q0.3, Q0.4)
 
-- **Retrograde carbonate precipitation (`E0.3`):** 45 of 63 heating transitions precipitated solid carbonate upon warming separated fluid from $T_A$ to $T_B$, peaking at **5.517e-07 m³/kgw** for `lime` (`e03_thermal_step_grid_0056_lime`).
-- **Cooling silica precipitation (`E0.4`):** 9 of 9 host-rock cooling steps precipitated silica (`7.092e-08 m³/kgw` to `1.304e-07 m³/kgw`), confirming retrograde-heating vs prograde-cooling mineral deposition across opposite thermal fronts.
+`E0.3` heats separated fluid from $T_A$ to $T_B$. Its carbonate deposit is reported, not gated (`SPEC.md` §7.4): per kilogram of water, and as the kilograms of water needed to fill one litre of pore.
+
+| Reagent | Runs | Runs with carbonate | Max carbonate (`m³/kgw`) | kg water per litre of pore | Case |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `bof_slag` | 9 | 9 | 9.092e-08 | 10,999 | `e03_thermal_step_grid_0026_bof_slag` |
+| `fly_ash_c` | 9 | 9 | 4.920e-07 | 2,032 | `e03_thermal_step_grid_0047_fly_ash_c` |
+| `fly_ash_f` | 9 | 0 | 0.000e+00 | no deposit | — |
+| `bayer_red_mud` | 9 | 0 | 0.000e+00 | no deposit | — |
+| `lime` | 9 | 9 | 5.517e-07 | 1,812 | `e03_thermal_step_grid_0056_lime` |
+| `basalt` | 9 | 9 | 1.228e-07 | 8,145 | `e03_thermal_step_grid_0002_basalt` |
+| `olivine` | 9 | 9 | 3.206e-07 | 3,119 | `e03_thermal_step_grid_0011_olivine` |
+
+- **Cooling silica precipitation (`E0.4`):** 9 of 9 host-rock cooling steps precipitated silica, `7.092e-08 m³/kgw` to `1.304e-07 m³/kgw` (7,670 to 14,100 kg water per litre of pore).
 
 ![E0.3 carbonate on heating and E0.4 silica on cooling](figures/stage0-thermal-steps.png)
 
 Figure 3. Separated-fluid precipitation volumes per kilogram of solvent water in `E0.3` (heating $T_A \to T_B$) and `E0.4` (cooling $T_B \to T_A$). [SVG](figures/stage0-thermal-steps.svg) · [E0.3 CSV](stage0-E0.3.csv) · [E0.4 CSV](stage0-E0.4.csv)
 
-## 5. Trace-Metal Mobilisation (Q0.5 / E0.5)
+## 6. Trace-Metal Mobilisation (Q0.5 / E0.5)
 
 | Waste reagent | Redox | Max Cr (`mol/kgw`) | Max V (`mol/kgw`) | Max Ni (`mol/kgw`) | Max As (`mol/kgw`) | Max Se (`mol/kgw`) | Max Cr(VI) (`mol/kgw`) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `bof_slag` | `anoxic` | 2.299e-02 | 1.252e-02 | 6.159e-04 | 8.516e-05 | 3.232e-05 | 1.818e-16 |
-| `bof_slag` | `oxic` | 2.399e-02 | 1.253e-02 | 6.426e-04 | 8.493e-05 | 3.223e-05 | 6.024e-03 |
-| `fly_ash_c` | `anoxic` | 3.736e-07 | 3.878e-03 | 2.580e-07 | 5.274e-04 | 8.339e-05 | 1.550e-13 |
-| `fly_ash_c` | `oxic` | 6.342e-10 | 3.861e-03 | 4.379e-10 | 5.251e-04 | 8.303e-05 | 6.342e-10 |
-| `fly_ash_f` | `anoxic` | 1.558e-06 | 9.420e-03 | 8.400e-07 | 2.971e-03 | 2.123e-04 | 5.699e-10 |
-| `fly_ash_f` | `oxic` | 3.464e-07 | 9.419e-03 | 1.868e-07 | 2.950e-03 | 2.108e-04 | 3.464e-07 |
-| `bayer_red_mud` | `anoxic` | 1.344e-11 | 2.367e-02 | 5.644e-03 | 1.854e-03 | 7.994e-05 | 6.784e-21 |
-| `bayer_red_mud` | `oxic` | 1.313e-14 | 2.356e-02 | 5.618e-03 | 1.848e-03 | 7.971e-05 | 1.313e-14 |
+| `bof_slag` | `anoxic` | 2.389e-02 | 1.258e-02 | 6.400e-04 | 8.516e-05 | 3.232e-05 | 1.823e-16 |
+| `bof_slag` | `oxic` | 2.399e-02 | 1.253e-02 | 6.426e-04 | 8.492e-05 | 3.223e-05 | 6.031e-03 |
+| `fly_ash_c` | `anoxic` | 3.180e-07 | 4.121e-03 | 2.196e-07 | 5.605e-04 | 8.862e-05 | 5.612e-13 |
+| `fly_ash_c` | `oxic` | 3.486e-09 | 4.100e-03 | 2.407e-09 | 5.575e-04 | 8.816e-05 | 3.486e-09 |
+| `fly_ash_f` | `anoxic` | 1.551e-06 | 9.419e-03 | 8.360e-07 | 2.971e-03 | 2.123e-04 | 5.670e-10 |
+| `fly_ash_f` | `oxic` | 2.721e-08 | 9.419e-03 | 1.467e-08 | 2.950e-03 | 2.108e-04 | 2.721e-08 |
+| `bayer_red_mud` | `anoxic` | 4.168e-12 | 2.367e-02 | 5.644e-03 | 1.854e-03 | 7.994e-05 | 5.262e-21 |
+| `bayer_red_mud` | `oxic` | 2.146e-14 | 2.356e-02 | 5.618e-03 | 1.848e-03 | 7.971e-05 | 2.146e-14 |
 
 ![E0.5 peak aqueous trace-metal concentrations](figures/stage0-trace-metals.png)
 
-Figure 4. Peak dissolved trace-metal molalities across completed `E0.2` kinetic waste runs contrasting anoxic host-buffered brine with oxic surface conditioning water. Trace elements dissolve congruently with their assigned host mineral and do not include surface sorption or co-precipitation sinks in Stage 0. [SVG](figures/stage0-trace-metals.svg)
+Figure 4. Peak dissolved trace-metal molalities across completed `E0.2` kinetic waste runs contrasting anoxic host-buffered brine with oxic surface conditioning water. Trace elements dissolve congruently with their assigned host mineral; these main-grid runs include no sorption sinks or trace solubility phases, so they are the no-sink, no-phase estimate. T0.10c (sinks) and T0.10g (Cr and V phases, BOF slag at 150 °C only) give lower values for some metals (§3). [SVG](figures/stage0-trace-metals.svg)
 
-## 6. Control Sanity Checks and Limitations
+## 7. Control Sanity Checks and Limitations
 
-- **`basalt` (`control`):** `E0.1` peak uptake 0.317 t CO₂/t; 19 completed `E0.2` kinetic runs (peak 10-yr uptake 0.315 t/t, peak 2-yr gain +53.17%); `E0.3` positive carbonate in 9 cases.
-- **`olivine` (`control`):** `E0.1` peak uptake 0.591 t CO₂/t; 24 completed `E0.2` kinetic runs (peak 10-yr uptake 0.590 t/t, peak 2-yr gain +89.49%); `E0.3` positive carbonate in 9 cases.
-- **`lime` (`additive`):** `E0.1` peak uptake 0.594 t CO₂/t; 24 completed `E0.2` kinetic runs (peak 10-yr uptake 0.594 t/t, peak 2-yr gain +11.59%); `E0.3` positive carbonate in 9 cases.
+- **`basalt` (`control`):** `E0.1` peak uptake 0.317 t CO₂/t; 23 completed `E0.2` kinetic runs (peak 10-yr uptake 0.315 t/t, best min(kinetic, equilibrium) 2-yr gain +49.02%; cases not evaluable or not evaluated: 1); `E0.3` positive carbonate in 9 cases.
+- **`olivine` (`control`):** `E0.1` peak uptake 0.591 t CO₂/t; 24 completed `E0.2` kinetic runs (peak 10-yr uptake 0.590 t/t, best min(kinetic, equilibrium) 2-yr gain +79.04%; cases not evaluable or not evaluated: 0); `E0.3` positive carbonate in 9 cases.
+- **`lime` (`additive`):** `E0.1` peak uptake 0.594 t CO₂/t; 24 completed `E0.2` kinetic runs (peak 10-yr uptake 0.594 t/t, best min(kinetic, equilibrium) 2-yr gain +11.59%; cases not evaluable or not evaluated: 1); `E0.3` positive carbonate in 9 cases.
 
-- **Literature control benchmarks:** Experimental basalt carbonation (Rosenbauer et al., 2012) measured ~0.08 t CO₂/t tholeiite to ~0.26 t/t picrite at 100 °C and 30 MPa, consistent in sign and order of magnitude with our basalt runs. Experimental olivine carbonation (Garcia et al., 2010) measured ~0.26 t CO₂/t in two weeks at 150 °C and 15 MPa forming magnesite and silica, bounded cleanly above by our excess-CO₂ Fo90 model.
-- **Model caveats:** Quantitative solubility accuracy narrows above 200 °C (−13% to −27% vs Duan & Sun 2003; [t04.md](../docs/validation/t04.md)) and where B-dot ionic strength exceeds 1 mol/kgw (`SPEC.md` §6.1). Glassy waste phases use crystalline surrogates ([reagents.md](../docs/reagents.md)), nucleation prefactors await experimental calibration ([kinetics.md](../docs/kinetics.md)), and trace metals omit mineral uptake.
-- **Unconverged/timed-out cases:** `e02_kinetic_grid` recorded 7 failed case(s) (PhreeqcTimeoutError: 7), all logged in [stage0-run-index.csv](stage0-run-index.csv).
+- **Literature control benchmarks:** Experimental basalt carbonation (Rosenbauer et al., 2012) measured ~0.08 t CO₂/t tholeiite to ~0.26 t/t picrite at 100 °C and 30 MPa. Experimental olivine carbonation (Garcia et al., 2010) measured ~0.26 t CO₂/t in two weeks at 150 °C and 15 MPa, forming magnesite and silica. At multiplier 1 the model is higher than both (T0.10b, §3). The T0.10g calibration (multiplier 0.027) fits the olivine uptake at 14 days; basalt needs a multiplier 2.5 times lower (T0.10h).
+- **Model caveats:** Quantitative solubility accuracy narrows above 200 °C (−13% to −27% vs Duan & Sun 2003; [t04.md](../docs/validation/t04.md)) and where B-dot ionic strength exceeds 1 mol/kgw (`SPEC.md` §6.1). Glassy waste phases use crystalline surrogates ([reagents.md](../docs/reagents.md)). Nucleation prefactors and the growth seed are uncalibrated assumptions ([kinetics.md](../docs/kinetics.md), `SPEC.md` §11 item 7), and the main grid uses uncalibrated primary rates (§2.2 for calibrated ones).
+- **Not evaluated:** `basalt` at 204.0 °C (477.15 K), 200 µm, anoxic (`e02_kinetic_grid_0033_basalt`): one arm has no completed run.
+- **Not evaluable:** `lime` at 221.5 °C (494.65 K), 50 µm, anoxic (`e02_kinetic_grid_0328_lime`): 1 clamp note(s).
+- **Failed run:** `e02_kinetic_grid_0032_basalt` (`3670baa05ebb`), PhreeqcTimeoutError: PHREEQC job 370 exceeded timeout of 7200.0 s
 
-## 7. Traceability and Run Index
+## 8. Traceability and Run Index
 
-- Full case-by-case run keys, manifest paths, PHREEQC versions, database SHA-256 hashes, and diagnostics are recorded in [stage0-run-index.csv](stage0-run-index.csv).
+- Run keys, provenance class, clamp notes, manifest paths, PHREEQC versions, database SHA-256 hashes and diagnostics for every main-grid run and every cached validation run the report relies on are in [stage0-run-index.csv](stage0-run-index.csv).
 - Exact figure-to-manifest `run_key` mappings are recorded in [stage0_figure_manifests.json](stage0_figure_manifests.json).
 
-## 8. Provenance Tables
+## 9. Provenance Tables
 
 ### Parameter Registry
 
@@ -152,6 +195,7 @@ Figure 4. Peak dissolved trace-metal molalities across completed `E0.2` kinetic 
 | `kin.calcite.neutral.k25` | 1.54882e-06 | mol/(m^2 s) | derived | Palandri & Kharaka (2004), Table 33, calcite (neutral) | 10^(-5.81) from the tabulated log10 k. |
 | `kin.calcite.nucleation_barrier` | 1e+08 | K^3 | assumption | — | Effective calcite barrier B in exp[-B/(T^3 ln(Omega)^2)]. Common starting value pending mineral- and substrate-specific induction data. |
 | `kin.calcite.nucleation_prefactor` | 1e-10 | mol/(kg s) | assumption | — | Effective calcite nuclei production per kg water at large supersaturation. Initial solid mass is zero. An uncalibrated sensitivity parameter. |
+| `kin.carbonate_growth_seed` | 1e-06 | mol/kg | assumption | — | T0.10h opt-in growth seed: new calcite and magnesite grow on the area of this many moles of crystals per kg water as well as their own, so PHREEQC's CVODE clamp cannot hold them at zero (T0.10a mode B). No solid is added. A numerical device only if results do not depend on its size; see docs/validation/t010h.md. Set to 1e-6 (Steve, T0.10h): results moved at most 0.0003 in 2-year gain across 1e-10 to 1e-6, and 1e-6 sits two orders above the 1e-8 mol CVODE tolerance. |
 | `kin.chalcedony.molar_volume` | 2.31e-05 | m^3/mol | derived | Parkhurst & Appelo (2013), phreeqc.dat, Chalcedony -Vm | SI conversion of the reference solid volume in thermoddem_hp_co2_overlay.dat. |
 | `kin.chalcedony.nucleation_barrier` | 1e+08 | K^3 | assumption | — | Effective chalcedony barrier B in exp[-B/(T^3 ln(Omega)^2)]. Common starting value pending mineral- and substrate-specific induction data. |
 | `kin.chalcedony.nucleation_prefactor` | 1e-10 | mol/(kg s) | assumption | — | Effective chalcedony nuclei production per kg water at large supersaturation. Initial solid mass is zero. An uncalibrated sensitivity parameter. |

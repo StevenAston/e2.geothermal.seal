@@ -17,11 +17,18 @@ from e2seal.registry import Registry, load_and_validate
 from e2seal.report import (
     GATE0_MIN_DELTA_SOLID_VOLUME_FRAC,
     evaluate_gate0,
+    pair_e02_cases,
     render_stage0,
 )
 from e2seal.sweep import Stage0SweepSpec, run_stage0_sweep
 
 DB_NAME = "PHREEQC_ThermoddemV1.10_15Dec2020.dat"
+MAIN_GRID_SWEEPS = {
+    "e01_equilibrium_grid",
+    "e02_kinetic_grid",
+    "e03_thermal_step_grid",
+    "e04_cooling_step_grid",
+}
 OVERLAY_NAME = "thermoddem_hp_co2_overlay.dat"
 
 
@@ -83,81 +90,111 @@ def _e03_row(
     }
 
 
-def test_evaluate_gate0_strict_waste_kinetic_window_and_thermal_rules(
+def _pair(reagent_id: str, kinetic: float, equilibrium: float, **kw: object) -> list[dict]:
+    """Kinetic and equilibrium arms of one E0.2 case (SPEC §7.4 pairing)."""
+    return [
+        _e02_row(reagent_id, gain_at_2yr=kinetic, precipitation_model="kinetic", **kw),  # type: ignore[arg-type]
+        _e02_row(reagent_id, gain_at_2yr=equilibrium, precipitation_model="equilibrium", **kw),  # type: ignore[arg-type]
+    ]
+
+
+def _gate(e02_rows: list[dict], assets, e03_rows: list[dict] | None = None):
+    registry, reagents = assets
+    return evaluate_gate0(
+        pd.DataFrame(), pd.DataFrame(e02_rows), pd.DataFrame(e03_rows or []), registry, reagents
+    )
+
+
+def test_gate0_uses_min_of_kinetic_and_equilibrium(
     assets: tuple[Registry, ReagentLibrary],
 ) -> None:
-    registry, reagents = assets
-    empty_e01 = pd.DataFrame()
+    # Both arms reach 10% → pass; the case's gain is the smaller arm.
+    ev = _gate(_pair("bof_slag", 0.18, 0.15), assets)
+    assert ev.passed is True and ev.verdict == "PASS"
+    assert ev.qualifying_waste_reagents == ("bof_slag",)
+    bof = next(w for w in ev.waste_summaries if w.reagent_id == "bof_slag")
+    assert bof.best_min_gain == pytest.approx(0.15)
 
-    # 1. Passing waste reagent (kinetic >= 10% at 150 °C, 25 MPa, and E0.3 carbonate > 0)
-    ev_pass = evaluate_gate0(
-        empty_e01,
-        pd.DataFrame([_e02_row("bof_slag", gain_at_2yr=0.18)]),
-        pd.DataFrame([_e03_row("bof_slag", carb_vol=5.0e-8)]),
-        registry,
-        reagents,
-    )
-    assert ev_pass.passed is True
-    assert ev_pass.verdict == "PASS"
-    assert "bof_slag" in ev_pass.qualifying_waste_reagents
+    # Either arm below 10% fails: equilibrium is not a bound on the kinetic arm, or vice versa.
+    assert _gate(_pair("bof_slag", 0.04, 0.60), assets).passed is False
+    assert _gate(_pair("bof_slag", 0.60, 0.04), assets).passed is False
 
-    # 2. Fail if only equilibrium bound >= 10% while kinetic < 10%
-    ev_eq_only = evaluate_gate0(
-        empty_e01,
-        pd.DataFrame(
-            [
-                _e02_row("bof_slag", gain_at_2yr=0.04, precipitation_model="kinetic"),
-                _e02_row("bof_slag", gain_at_2yr=0.60, precipitation_model="equilibrium"),
-            ]
-        ),
-        pd.DataFrame([_e03_row("bof_slag", carb_vol=5.0e-8)]),
-        registry,
-        reagents,
-    )
-    assert ev_eq_only.passed is False
-    assert ev_eq_only.verdict == "FAIL"
+    # Exactly at the threshold passes.
+    threshold = GATE0_MIN_DELTA_SOLID_VOLUME_FRAC
+    assert _gate(_pair("bof_slag", threshold, threshold), assets).passed is True
 
-    # 3. Fail if only additive (lime) or control (olivine) qualifies while all wastes fail
-    ev_ctrl_only = evaluate_gate0(
-        empty_e01,
-        pd.DataFrame(
-            [
-                _e02_row("lime", gain_at_2yr=0.80),
-                _e02_row("olivine", gain_at_2yr=0.80),
-                _e02_row("bof_slag", gain_at_2yr=0.05),
-            ]
-        ),
-        pd.DataFrame(
-            [
-                _e03_row("lime", carb_vol=1.0e-6),
-                _e03_row("olivine", carb_vol=1.0e-6),
-                _e03_row("bof_slag", carb_vol=1.0e-7),
-            ]
-        ),
-        registry,
-        reagents,
-    )
-    assert ev_ctrl_only.passed is False
 
-    # 4. Fail if E0.2 passes for waste A and E0.3 passes only for waste B, or E0.3 carbonate == 0
-    ev_no_e03 = evaluate_gate0(
-        empty_e01,
-        pd.DataFrame([_e02_row("bof_slag", gain_at_2yr=GATE0_MIN_DELTA_SOLID_VOLUME_FRAC)]),
-        pd.DataFrame([_e03_row("bof_slag", carb_vol=0.0), _e03_row("fly_ash_c", carb_vol=1.0e-7)]),
-        registry,
-        reagents,
-    )
-    assert ev_no_e03.passed is False
+def test_gate0_needs_both_arms_of_the_same_case(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    # A kinetic arm with no equilibrium twin is not evaluated.
+    ev = _gate([_e02_row("bof_slag", gain_at_2yr=0.5)], assets)
+    assert ev.passed is False
+    bof = next(w for w in ev.waste_summaries if w.reagent_id == "bof_slag")
+    assert bof.not_evaluated_case_count == 1 and bof.evaluated_case_count == 0
 
-    # 5. Fail if waste kinetic gain >= 10% occurs only outside 150–222 °C (e.g. 104 °C)
-    ev_cold_only = evaluate_gate0(
-        empty_e01,
-        pd.DataFrame([_e02_row("bof_slag", gain_at_2yr=0.50, temp_k=377.15)]),
-        pd.DataFrame([_e03_row("bof_slag", carb_vol=5.0e-8)]),
-        registry,
-        reagents,
-    )
-    assert ev_cold_only.passed is False
+    # Arms with different particle size or redox are different cases.
+    for differ in ({"particle_diameter_m": 5.0e-5}, {"redox": "oxic"}, {"temp_k": 477.15}):
+        rows = [
+            _e02_row("bof_slag", gain_at_2yr=0.5, precipitation_model="kinetic"),
+            _e02_row("bof_slag", gain_at_2yr=0.5, precipitation_model="equilibrium", **differ),  # type: ignore[arg-type]
+        ]
+        assert _gate(rows, assets).passed is False
+
+
+def test_gate0_clamp_notes_make_a_case_not_evaluable(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    rows = _pair("bof_slag", 0.5, 0.5)
+    rows[0]["clamp_notes"] = 1
+    ev = _gate(rows, assets)
+    assert ev.passed is False
+    bof = next(w for w in ev.waste_summaries if w.reagent_id == "bof_slag")
+    assert bof.not_evaluable_case_count == 1
+
+
+def test_gate0_waste_window_and_e03_not_gated(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    # Controls and additives never qualify.
+    rows = _pair("lime", 0.8, 0.8) + _pair("olivine", 0.8, 0.8) + _pair("bof_slag", 0.05, 0.05)
+    assert _gate(rows, assets).passed is False
+
+    # Outside 150–222 °C or away from 25 MPa does not count.
+    assert _gate(_pair("bof_slag", 0.5, 0.5, temp_k=377.15), assets).passed is False
+    assert _gate(_pair("bof_slag", 0.5, 0.5, temp_k=523.15), assets).passed is False
+    assert _gate(_pair("bof_slag", 0.5, 0.5, pressure_pa=15.0e6), assets).passed is False
+
+    # E0.3 is reported, not gated (SPEC §7.4): a zero deposit does not fail a passing case.
+    e03 = [_e03_row("bof_slag", carb_vol=0.0)]
+    assert _gate(_pair("bof_slag", 0.5, 0.5), assets, e03).passed is True
+
+
+def test_gate0_reports_value_at_2yr_beside_peak(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    rows = [
+        _e02_row("bof_slag", gain_at_2yr=0.08, peak_gain_by_2yr=0.12, precipitation_model=m)
+        for m in ("kinetic", "equilibrium")
+    ]
+    ev = _gate(rows, assets)
+    assert ev.passed is True
+    assert ev.passed_at_2yr is False
+
+
+def test_pairing_prefers_registry_seed_for_kinetic_arm(
+    assets: tuple[Registry, ReagentLibrary],
+) -> None:
+    registry, _ = assets
+    seed = registry.value("kin.carbonate_growth_seed")
+    rows = _pair("fly_ash_c", 0.11, 0.11)
+    rows[0]["carbonate_seed_mol_per_kgw"] = seed
+    unseeded = dict(rows[0], gain_at_2yr=-0.05, carbonate_seed_mol_per_kgw=None, clamp_notes=60)
+    other_seed = dict(rows[0], gain_at_2yr=0.3, carbonate_seed_mol_per_kgw=seed * 1e-4)
+    pairs = pair_e02_cases(pd.DataFrame([unseeded, other_seed, *rows]), seed)
+    assert len(pairs) == 1
+    assert pairs.iloc[0]["status"] == "evaluated"
+    assert pairs.iloc[0]["kinetic_gain"] == pytest.approx(0.11)
 
 
 def test_render_stage0_end_to_end_synthetic_and_cli(
@@ -228,13 +265,15 @@ def test_render_stage0_end_to_end_synthetic_and_cli(
             str(res_dir),
             "--reports-dir",
             str(rep_dir),
+            "--repro-population",
+            str(tmp_path / "absent.csv"),
         ],
     )
     assert cli_res.exit_code == 0, cli_res.output
     assert "Gate 0:" in cli_res.output
 
     # Direct API call yields identical traceable assets
-    report_res = render_stage0(res_dir, rep_dir)
+    report_res = render_stage0(res_dir, rep_dir, repro_population=None)
     assert report_res.report_path.is_file()
     assert report_res.manifests_json_path.is_file()
     assert report_res.run_index_path.is_file()
@@ -251,8 +290,8 @@ def test_render_stage0_end_to_end_synthetic_and_cli(
 
     md_text = report_res.report_path.read_text(encoding="utf-8")
     assert "## 2. Gate 0 Evaluation" in md_text
-    assert "## 8. Provenance Tables" in md_text
-    assert md_text.index("## 8. Provenance Tables") > md_text.index("## 7. Traceability")
+    assert "## 9. Provenance Tables" in md_text
+    assert md_text.index("## 9. Provenance Tables") > md_text.index("## 8. Traceability")
 
 
 def test_committed_stage0_report_and_unit_boundary() -> None:
@@ -279,10 +318,11 @@ def test_committed_stage0_report_and_unit_boundary() -> None:
     assert "## 2. Gate 0 Evaluation" in md_text
     assert ("**Verdict: PASS.**" in md_text) or ("**Verdict: FAIL.**" in md_text)
     assert "10%" in md_text
-    assert "## 8. Provenance Tables" in md_text
+    assert "## 9. Provenance Tables" in md_text
     assert "Parameter Registry" in md_text
     assert "Reagent Assemblages" in md_text
-    assert md_text.index("## 8. Provenance Tables") > md_text.index("## 2. Gate 0 Evaluation")
+    assert md_text.index("## 9. Provenance Tables") > md_text.index("## 2. Gate 0 Evaluation")
+    assert "upper bound on volume" not in md_text
 
     trace = json.loads(manifests_json.read_text(encoding="utf-8"))
     expected_figs = {
@@ -301,6 +341,14 @@ def test_committed_stage0_report_and_unit_boundary() -> None:
             assert len(key) == 64
             assert mpath.startswith("stage0/") and mpath.endswith(f"/{key}/manifest.json")
 
+    # T0.10e done condition: every run is fresh from the clean commit or cached and covered by
+    # the reproduction check; failed runs are listed as not evaluated.
     run_index_df = pd.read_csv(run_index_csv)
-    assert set(run_index_df["experiment"]) == {"E0.1", "E0.2", "E0.3", "E0.4"}
-    assert len(run_index_df) == 504 + 336 + 63 + 9
+    main = run_index_df.loc[run_index_df["sweep_id"].isin(MAIN_GRID_SWEEPS)]
+    assert len(main) == 504 + 336 + 63 + 9
+    assert set(main["provenance"]) <= {"fresh", "not evaluated"}
+    cached = run_index_df.loc[~run_index_df["sweep_id"].isin(MAIN_GRID_SWEEPS)]
+    assert set(cached["provenance"]) == {"cached-covered"}
+    assert (
+        run_index_df.loc[run_index_df["status"] != "completed", "provenance"] == "not evaluated"
+    ).all()

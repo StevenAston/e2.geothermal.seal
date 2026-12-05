@@ -134,7 +134,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10e — Incremental rerun, reproduction check and revised Stage 0 report — CHECKPOINT 2
 - **Depends:** T0.10b, T0.10c, T0.10d, T0.10g, T0.10h
-- **Status:** doing (claude/opus-5.5)
+- **Status:** review (claude/opus-5.5) — main grid fresh from `b02bad3` (911/912; basalt 0032 timed out, not evaluated); reproduction check 23/23 byte-identical; Gate 0 on min(kinetic, equilibrium): PASS uncalibrated (BOF slag, Class C), BOF slag and Class C pass at 0.027, Class C fails at 0.0111. [Report](docs/validation/t010e.md)
 - **Spec:** §5.5, §7.3, §7.4, §7.5
 - **Do:**
     1. **Dry run.** Apply Steve's T0.10h seed scope: every kinetic-precipitation case in `e02_kinetic_grid` gets the registry growth seed (`kin.carbonate_growth_seed`, 10⁻⁶ mol/kgw). Equilibrium cases get none, so the sweep expander must apply the seed axis to kinetic cases only. From a clean, committed tree, run every Stage 0 sweep **without `--force`** in dry-run mode (add one if missing) and list, per experiment, cache hits and misses.
@@ -224,7 +224,6 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 
 - T0.10b: check the magnesite (and calcite) carbonate-mechanism dissolution term at 150–222 °C. Extrapolated with E_a = 62.8 kJ/mol, it gives 0.081 mol m⁻² s⁻¹ per unit a(CO₂) at 204 °C, 4×10⁷ times the Saldi growth coefficient, which makes new-phase inventories extremely stiff near Ω = 1 (root of the T0.10a clamp; `docs/validation/t010a.md`). (T0.10a, claude/opus-5.5)
 - T0.10b/T0.10e: test CVODE order 1 with a 10⁻¹² mol new-phase tolerance on real E0.2 cases. It was the only setting that cured the T0.10a fluid-only nucleation control (`docs/validation/t010a.md` §4.3), but it has not run on a real case. (T0.10a, claude/opus-5.5)
-- T0.10e: surface T0.10a clamp warnings in `stage0-run-index.csv`. `diagnostic` keeps only the first manifest warning line, usually a PHREEQC one, so the appended "Suspected/Possible … CVODE clamp" notes are hidden. (T0.10a, claude/opus-5.5)
 - T1.x: Stage 1 cells receive supersaturated, unseeded fluid. That is the state in which backward Euler still lost new calcite in the T0.10a control (`docs/validation/t010a.md` §4.3), so PhreeqcRM steps need the same clamp check. (T0.10a, claude/opus-5.5)
 - T0.10d: add `e02_kinetic_grid_0032_basalt` to the timeout retries. At the T0.10a settings it took 12,514 s (3.5 h), beyond the 3,600 s default timeout, so it needs a longer `--timeout`. (T0.10a, claude/opus-5.5)
 - T0.10c follow-up: add Swedlund & Webster (1999) HFO silicate constants (carried in `wateq4f.dat` on H4SiO4), checked against the primary paper, as a competitor. Silicate is the main anion competitor in these Si-rich runs, and leaving it out overstates As, Se and Cr(VI) sorption. (T0.10c, claude/opus-5.5)
