@@ -121,7 +121,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10h — Seeded secondary carbonates (calcite clamp fix)
 - **Depends:** T0.10g
-- **Status:** doing (claude/opus-5.5)
+- **Status:** blocked (Steve: choose the T0.10e seed scope, `docs/validation/t010h.md` §5) — growth-area floor (plain seed dissolves); seed is a numerical device; basalt refit 0.0111 vs olivine 0.027, calibration stays 0.027; Class C passes Gate 0 at 0.027 (0.108/0.116).
 - **Spec:** §6.3, §7.4
 - **Why:** backward Euler at 10⁻⁸ mol still holds calcite at exactly zero when supersaturation builds slowly (T0.10g): basalt fit runs at multiplier ≤ 0.15, Class C fly ash at 0.027–0.13, and some main-grid kinetic E0.2 runs carrying clamp notes. Per-phase tolerances failed because PHREEQC tolerance is absolute only. Seeding secondary minerals with a tiny initial amount is standard reactive-transport practice, so growth never starts from zero.
 - **Do:**
@@ -228,5 +228,6 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 - Sweep runner: log timestamped case completions, errors and a periodic list of active cases with elapsed times to a file. Case progress currently goes only to stderr, so unattended runs record only sweep boundaries. (T0.10c performance review)
 - Engine: before trimming output, time DB load, `RunString`, table extraction and result writing separately. Then benchmark precomputed temperature-only Arrhenius factors in isothermal inputs, checking clamp histories, warnings and two-year metrics against ADR 0005. (T0.10c performance review)
 - Kinetics: the T0.10a mode-B calcite clamp is still unsolved when supersaturation builds slowly. A 10⁻¹² mol tolerance failed both globally and on calcite/magnesite only (`nucleating_tolerance_mol`; three 1-hour pilots timed out), because PHREEQC has no relative tolerance. Untested alternatives: a tiny initial calcite/magnesite inventory so growth never starts from M = 0, or rescaling the secondary inventories. Either changes run keys, so it needs Steve's decision. (T0.10g, claude/opus-5.5) — **Accepted by Steve 2026-12-05 as T0.10h (seeding).**
+- T0.10e: T0.10c (`e7e848d`) changed every run key (engine schema 3 → 4; `trace_sorption`/`sorption_site_basis` in every scenario dump), so all 1,080 pre-T0.10c Stage 0 cases miss the cache, including the T0.10a reruns and T0.10d retries that step 1 expects to hit. Steps 1 and 3 need rewording, or the key change undoing for runs without sorption. (T0.10h, claude/opus-5.5)
 - T0.10e: diagnose the T0.10g trace-phase stalls at 204 °C: `e05_trace_phases_check_0002_bof_slag` (50 µm, stopped at simulated day 154 after 2 h) and `_0003_bof_slag` (200 µm, day 0.14). Their no-phase twins took about 10 min. (T0.10g, claude/opus-5.5)
 - T0.10e: backward Euler at 10⁻⁸ mol, the T0.10a fix, still holds calcite at exactly zero when supersaturation builds slowly. Examples: every basalt fit run at multiplier ≤ 0.15, and the Class C fly ash runs at 0.027–0.13 (SI 4.7–5.3 for two years). Treat any main-grid E0.2 kinetic run whose manifest carries clamp notes as not evaluable. (T0.10g, claude/opus-5.5)
