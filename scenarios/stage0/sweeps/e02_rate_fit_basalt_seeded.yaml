@@ -1,0 +1,43 @@
+schema_version: "1"
+id: e02_rate_fit_basalt_seeded
+name: "E0.2 primary-rate multiplier fit, basalt, growth-seeded (T0.10h)"
+experiment: E0.2
+description: "T0.10h: the T0.10b basalt comparison case (anoxic, 50 um, kinetic precipitation) at several primary dissolution-rate multipliers with the registry calcite/magnesite growth seed, sampled at the experimental duration (Rosenbauer et al. (2012), 60 d)."
+reagent_ids:
+  - basalt
+temperatures_k:
+  - temp_a_cooled
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+output_times_s:
+  - 1.0
+  - 10.0
+  - 100.0
+  - 1000.0
+  - 10000.0
+  - 86400.0
+  - 864000.0
+  - 5184000.0
+primary_rate_multipliers:
+  - 0.002
+  - 0.0035
+  - 0.005
+  - 0.0075
+  - 0.01
+  - 0.015
+  - 0.02
+  - 0.03
+  - 0.045
+  - 0.06
+carbonate_seeds_mol_per_kgw:
+  - kin.carbonate_growth_seed
