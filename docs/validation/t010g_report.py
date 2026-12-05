@@ -152,7 +152,7 @@ if __name__ == "__main__":
     registry, reagents = _assets()
     gate, gate_runs = gate_table(results, registry, reagents)
     print(gate, "\n")
-    frames = [gate_runs]
+    frames = [gate_runs, _runs(results, "e05_trace_phases_check*", registry, reagents)]
     if any((results / "stage0").glob("e05_trace_phases_[0-9]*")):
         trace, trace_runs = trace_table(results, registry, reagents)
         print(trace)
