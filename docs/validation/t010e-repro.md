@@ -1,6 +1,6 @@
 # T0.10e — Reproduction check of cached validation runs
 
-**Result: pass.** All 23 sampled cached runs reproduce byte for byte under the same run key.
+**Result: pass.** All 23 sampled cached runs reproduce byte for byte under the same run key, and so do the 2 excluded runs over 1 hour that Steve asked to have rerun.
 
 **Why:** the T0.10e main grid (E0.1–E0.4) is fresh from clean commit `b02bad3` ([t010e.md](t010e.md) §2). What `reports/stage0.md` still takes from cache are the T0.10b–T0.10h validation runs at their current keys. This check covers them.
 
@@ -69,30 +69,39 @@ All 23 sampled cases match:
 
 The sample rule excludes cases with a prior wall time over 1 hour. 14 E0.5 runs fell under it, all BOF slag sorption runs from T0.10c, at 3,624–20,424 s.
 
-They are in the E0.5 population and are marked covered in the run index on the strength of the experiment-level check. **Steve to confirm**, or ask for some of them to be rerun.
+They are in the E0.5 population and are marked covered in the run index on the strength of the experiment-level check.
 
-| Scenario | Run key | Prior wall (s) |
-| --- | --- | ---: |
-| `e05_trace_sinks_0026_bof_slag` | `7c7f00a3036f` | 7,620 |
-| `e05_trace_sinks_0027_bof_slag` | `4f28af2c65ed` | 16,583 |
-| `e05_trace_sinks_0031_bof_slag` | `74b6e7f4997f` | 3,698 |
-| `e05_trace_sinks_0035_bof_slag` | `2582599f8648` | 6,839 |
-| `e05_trace_sinks_0038_bof_slag` | `5e78dab328f8` | 3,624 |
-| `e05_trace_sinks_0039_bof_slag` | `fbb489637d63` | 12,867 |
-| `e05_trace_sinks_0043_bof_slag` | `ed4ebf9bc1bd` | 11,375 |
-| `e05_trace_sinks_0047_bof_slag` | `dbc2c8cdbc27` | 18,179 |
-| `e05_trace_sinks_bof_hematite_2_0007_bof_slag` | `be3623295667` | 15,037 |
-| `e05_trace_sinks_bof_hematite_2_0013_bof_slag` | `373e91081775` | 18,432 |
-| `e05_trace_sinks_bof_hematite_2_0019_bof_slag` | `775221ce45dc` | 10,826 |
-| `e05_trace_sinks_bof_hematite_2_0021_bof_slag` | `263656c59b54` | 6,406 |
-| `e05_trace_sinks_bof_hematite_90_0007_bof_slag` | `36520394418a` | 3,649 |
-| `e05_trace_sinks_bof_hematite_90_0013_bof_slag` | `0876cf153ac6` | 20,424 |
+**Rerun at Steve's request:** the two shortest, `e05_trace_sinks_0038_bof_slag` and `e05_trace_sinks_bof_hematite_90_0007_bof_slag`. Both were force-rerun into `results/t010e/repro` from clean commit `051a814` with the same rerun and comparison code, taking 69 minutes on 2 workers. Both match:
+
+| Experiment | Scenario | Run key | Prior wall (s) | Files byte-identical | Manifest |
+| --- | --- | --- | ---: | --- | --- |
+| E0.5 | `e05_trace_sinks_0038_bof_slag` | `5e78dab328f8` | 3624 | yes (5) | same |
+| E0.5 | `e05_trace_sinks_bof_hematite_90_0007_bof_slag` | `36520394418a` | 3649 | yes (5) | same |
+
+These two are not in the seeded sample, so [t010e-repro.csv](t010e-repro.csv), which records that sample, still lists them as not sampled. The other 12 remain covered by the experiment-level check alone.
+
+| Scenario | Run key | Prior wall (s) | Rerun |
+| --- | --- | ---: | --- |
+| `e05_trace_sinks_0026_bof_slag` | `7c7f00a3036f` | 7,620 | — |
+| `e05_trace_sinks_0027_bof_slag` | `4f28af2c65ed` | 16,583 | — |
+| `e05_trace_sinks_0031_bof_slag` | `74b6e7f4997f` | 3,698 | — |
+| `e05_trace_sinks_0035_bof_slag` | `2582599f8648` | 6,839 | — |
+| `e05_trace_sinks_0038_bof_slag` | `5e78dab328f8` | 3,624 | matched |
+| `e05_trace_sinks_0039_bof_slag` | `fbb489637d63` | 12,867 | — |
+| `e05_trace_sinks_0043_bof_slag` | `ed4ebf9bc1bd` | 11,375 | — |
+| `e05_trace_sinks_0047_bof_slag` | `dbc2c8cdbc27` | 18,179 | — |
+| `e05_trace_sinks_bof_hematite_2_0007_bof_slag` | `be3623295667` | 15,037 | — |
+| `e05_trace_sinks_bof_hematite_2_0013_bof_slag` | `373e91081775` | 18,432 | — |
+| `e05_trace_sinks_bof_hematite_2_0019_bof_slag` | `775221ce45dc` | 10,826 | — |
+| `e05_trace_sinks_bof_hematite_2_0021_bof_slag` | `263656c59b54` | 6,406 | — |
+| `e05_trace_sinks_bof_hematite_90_0007_bof_slag` | `36520394418a` | 3,649 | matched |
+| `e05_trace_sinks_bof_hematite_90_0013_bof_slag` | `0876cf153ac6` | 20,424 | — |
 
 ## Provenance
 
 | Item | Value |
 | --- | --- |
-| Rerun commit | `9f314cd` (clean) |
+| Rerun commit | `9f314cd` (clean); the 2 excluded runs from `051a814` (clean) |
 | Rerun outputs | `results/t010e/repro/stage0/<scenario>/<run key>/` (not committed) |
-| Logs | `results/t010e/repro.out`, `results/t010e/repro_compare.out` |
+| Logs | `results/t010e/repro.out`, `results/t010e/repro_compare.out`, `results/t010e/repro_extra.out` |
 | Population | [t010e-repro.csv](t010e-repro.csv), 337 runs |
