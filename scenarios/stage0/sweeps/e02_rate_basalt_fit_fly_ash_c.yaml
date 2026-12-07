@@ -1,0 +1,26 @@
+schema_version: "1"
+id: e02_rate_basalt_fit_fly_ash_c
+name: "E0.2 Class C fly ash at the seeded basalt-fit rate multiplier, kinetic (T0.10h)"
+experiment: E0.2
+description: "T0.10h: Class C fly ash at 150 and 204 C (anoxic, 50 um, kinetic precipitation) at the seeded basalt 60 d fit multiplier (0.0111) with the registry calcite/magnesite growth seed, for Gate 0 beside the 0.027 result. Equilibrium twins: e02_rate_basalt_fit_fly_ash_c_eq."
+reagent_ids:
+  - fly_ash_c
+temperatures_k:
+  - 423.15
+  - temp_a_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+primary_rate_multipliers:
+  - 0.0111
+carbonate_seeds_mol_per_kgw:
+  - kin.carbonate_growth_seed

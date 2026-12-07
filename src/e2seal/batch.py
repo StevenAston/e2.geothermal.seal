@@ -73,6 +73,7 @@ KEY_NEUTRAL_DEFAULTS: dict[str, Any] = {
     "trace_phases": False,
     "primary_rate_multiplier": 1.0,
     "nucleating_tolerance_mol": None,
+    "carbonate_seed_mol_per_kgw": None,
 }
 
 ExperimentId = Literal["E0.1", "E0.2", "E0.3", "E0.4", "E0.5"]
@@ -220,6 +221,9 @@ class Stage0Scenario(BaseModel):
     tolerance_mol: float = 1.0e-8
     # T0.10g: CVODE -tol on secondary calcite and magnesite only (kinetics.NUCLEATING_SECONDARIES).
     nucleating_tolerance_mol: float | None = None
+    # T0.10h: growth area of this many moles of new calcite and magnesite per kg water, so the
+    # CVODE clamp cannot hold them at zero; a number or a registry ID (kin.carbonate_growth_seed).
+    carbonate_seed_mol_per_kgw: float | str | None = None
     cvode_steps: int = 500
     bad_step_max: int = 5000
     integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
@@ -316,6 +320,12 @@ class Stage0Scenario(BaseModel):
         ):
             raise ValueError(
                 "nucleating_tolerance_mol applies only to E0.2/E0.5 kinetic-precipitation runs"
+            )
+        if self.carbonate_seed_mol_per_kgw is not None and (
+            self.experiment not in ("E0.2", "E0.5") or self.precipitation_model != "kinetic"
+        ):
+            raise ValueError(
+                "carbonate_seed_mol_per_kgw applies only to E0.2/E0.5 kinetic-precipitation runs"
             )
         if self.primary_rate_multiplier != 1.0 and self.experiment not in ("E0.2", "E0.5"):
             raise ValueError("primary_rate_multiplier applies only to E0.2/E0.5 kinetic runs")
@@ -794,6 +804,18 @@ def build_batch_experiment(
             nucleating_tolerance_mol=scenario.nucleating_tolerance_mol,
             steps_per_decade=scenario.integration_steps_per_decade,
         )
+        seed = 0.0
+        if scenario.carbonate_seed_mol_per_kgw is not None:
+            seed = _resolve_scalar_or_ref(
+                scenario.carbonate_seed_mol_per_kgw,
+                "mol/kg",
+                eff_reg,
+                used_ids,
+                "carbonate_seed_mol_per_kgw",
+            )
+            if seed <= 0.0:
+                raise BatchScenarioError(f"carbonate_seed_mol_per_kgw must be > 0, got {seed}")
+            resolved_inputs["carbonate_seed_mol_per_kgw"] = seed
         blocks = build_kinetics(
             eff_reg,
             [(reagent, scenario.solid_water_ratio)],
@@ -801,6 +823,8 @@ def build_batch_experiment(
             controls,
             kinetic_secondaries=is_kinetic_sec,
             primary_rate_multiplier=scenario.primary_rate_multiplier,
+            # The batch fluid is 1 kg of water, so mol/kgw is mol in the cell.
+            growth_seed_mol=seed,
         )
         used_ids.update(blocks.parameter_ids)
         output_steps = blocks.output_steps

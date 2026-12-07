@@ -2,7 +2,7 @@ schema_version: "1"
 id: e02_kinetic_grid
 name: "E0.2 / E0.5 Stage 0 kinetic and trace-metal sweep grid"
 experiment: E0.2
-description: "SPEC §7.2 kinetic sweep across 7 reagents x 4 temperatures x 25 MPa x 3 particle diameters x 2 redox modes x 2 precipitation models (336 runs; also supplies E0.5 trace-metal readouts)."
+description: "SPEC §7.2 kinetic sweep across 7 reagents x 4 temperatures x 25 MPa x 3 particle diameters x 2 redox modes x 2 precipitation models (336 runs; also supplies E0.5 trace-metal readouts). T0.10e: kinetic-precipitation cases carry the registry calcite/magnesite growth seed (T0.10h); equilibrium cases do not."
 reagent_ids:
   - basalt
   - olivine
@@ -32,3 +32,5 @@ precipitation_models:
   - equilibrium
 suppress_dolomite_options:
   - true
+carbonate_seeds_mol_per_kgw:
+  - kin.carbonate_growth_seed

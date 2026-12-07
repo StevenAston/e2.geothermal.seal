@@ -111,6 +111,8 @@ class Stage0SweepSpec(BaseModel):
     output_times_s: tuple[float, ...] = DEFAULT_STAGE0_OUTPUT_TIMES_S
     tolerance_mol: float = 1.0e-8
     nucleating_tolerance_mol: float | None = None
+    # T0.10h growth seed axis (E0.2/E0.5 kinetic only); None leaves the calcite clamp unseeded.
+    carbonate_seeds_mol_per_kgw: tuple[float | str | None, ...] = (None,)
     cvode_steps: int = 500
     bad_step_max: int = 5000
     integration_steps_per_decade: int = Field(default=DEFAULT_INTEGRATION_STEPS_PER_DECADE, ge=0)
@@ -176,6 +178,17 @@ class Stage0SweepSpec(BaseModel):
         if not value:
             raise ValueError(f"{info.field_name} must not be empty")
         _ensure_no_duplicates(value, info.field_name)
+        return value
+
+    @field_validator("carbonate_seeds_mol_per_kgw")
+    @classmethod
+    def _valid_seeds(cls, value: tuple[float | str | None, ...]) -> tuple[float | str | None, ...]:
+        if not value:
+            raise ValueError("carbonate_seeds_mol_per_kgw must not be empty")
+        for item in value:
+            if isinstance(item, float) and (not math.isfinite(item) or item <= 0.0):
+                raise ValueError(f"carbonate_seeds_mol_per_kgw entries must be > 0, got {item!r}")
+        _ensure_no_duplicates(value, "carbonate_seeds_mol_per_kgw")
         return value
 
     @field_validator("tolerance_mol")
@@ -256,6 +269,11 @@ class Stage0SweepSpec(BaseModel):
             raise ValueError(
                 f"Non-kinetic sweep '{self.id}' ({self.experiment}) requires single-valued "
                 "particle_diameters_m and precipitation_models"
+            )
+        if "equilibrium" in self.precipitation_models and len(self.carbonate_seeds_mol_per_kgw) > 1:
+            # The seed applies to kinetic cases only, so equilibrium cases would repeat per seed.
+            raise ValueError(
+                f"Sweep '{self.id}' mixes equilibrium precipitation with several carbonate seeds"
             )
         return self
 
@@ -357,6 +375,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             sweep.trace_sorption_options,
             sweep.trace_phases_options,
             sweep.primary_rate_multipliers,
+            sweep.carbonate_seeds_mol_per_kgw,
         )
         for idx, (
             rid,
@@ -370,6 +389,7 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
             sorption,
             phases,
             rate_mult,
+            seed,
         ) in enumerate(grid):
             scenarios.append(
                 Stage0Scenario(
@@ -393,6 +413,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                     output_times_s=sweep.output_times_s,
                     tolerance_mol=sweep.tolerance_mol,
                     nucleating_tolerance_mol=sweep.nucleating_tolerance_mol,
+                    # T0.10e: the growth seed acts only on kinetic new phases.
+                    carbonate_seed_mol_per_kgw=seed if pmodel == "kinetic" else None,
                     cvode_steps=sweep.cvode_steps,
                     bad_step_max=sweep.bad_step_max,
                     integration_steps_per_decade=sweep.integration_steps_per_decade,
@@ -403,6 +425,8 @@ def expand_stage0_sweep(sweep: Stage0SweepSpec) -> list[Stage0Scenario]:
                 )
             )
     else:
+        if sweep.carbonate_seeds_mol_per_kgw != (None,):
+            raise BatchSweepError("carbonate_seeds_mol_per_kgw applies only to E0.2/E0.5 sweeps")
         grid = itertools.product(
             sweep.reagent_ids,
             sweep.temp_a_k_list,
@@ -540,6 +564,24 @@ def run_stage0_sweep(
 ) -> SweepRunResult:
     """Execute one Stage 0 sweep; see :func:`run_stage0_sweeps`."""
     return run_stage0_sweeps([(sweep, reagents)], registry, **kwargs)[0]
+
+
+def dry_run_stage0_sweeps(
+    sweeps: Sequence[tuple[Stage0SweepSpec, ReagentLibrary]],
+    registry: Registry,
+    *,
+    results_dir: Path = Path("results"),
+    thermo_dir: Path | None = None,
+) -> list[tuple[Stage0SweepSpec, list[PreparedBatchRun], list[PreparedBatchRun]]]:
+    """Split each sweep's cases into cache hits and misses without running PHREEQC."""
+    out = []
+    for sweep, reagents in sweeps:
+        hits, misses = [], []
+        for prep in validate_stage0_sweep(sweep, registry, reagents, thermo_dir=thermo_dir):
+            run_dir = results_dir / "stage0" / prep.scenario.id / prep.run_key
+            (hits if _try_load_cached(prep, run_dir) is not None else misses).append(prep)
+        out.append((sweep, hits, misses))
+    return out
 
 
 def run_stage0_sweeps(

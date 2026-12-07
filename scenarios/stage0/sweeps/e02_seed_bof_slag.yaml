@@ -1,0 +1,28 @@
+schema_version: "1"
+id: e02_seed_bof_slag
+name: "E0.2 growth-seed sensitivity, BOF slag (T0.10h)"
+experiment: E0.2
+description: "T0.10h: BOF slag at 204 C (anoxic, 50 um, kinetic precipitation) at multipliers 1 and 0.027, with calcite/magnesite growth seeds of 1e-10, 1e-8 and 1e-6 mol/kgw. Unseeded twins: e02_kinetic_grid and e02_rate_calibration."
+reagent_ids:
+  - bof_slag
+temperatures_k:
+  - temp_a_initial
+pressures_pa:
+  - pore_pressure_base
+solid_water_ratios:
+  - 1.0
+particle_diameters_m:
+  - 5.0e-5
+redox_modes:
+  - anoxic
+precipitation_models:
+  - kinetic
+suppress_dolomite_options:
+  - true
+primary_rate_multipliers:
+  - 1.0
+  - 0.027
+carbonate_seeds_mol_per_kgw:
+  - 1.0e-10
+  - 1.0e-8
+  - 1.0e-6
