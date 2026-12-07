@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it. Code is MIT; documentation, reports and the preprint are CC-BY-4.0."
+title: "Batch geochemical screening of CO₂-cured industrial wastes for a mineral seal between stacked enhanced geothermal reservoirs"
+type: software
+authors:
+  - family-names: Aston
+    given-names: Steven
+    orcid: "https://orcid.org/0009-0001-0772-9932"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/StevenAston/e2.geothermal.seal"
+keywords:
+  - enhanced geothermal systems
+  - mineral carbonation
+  - PHREEQC
+  - geochemical modelling
+  - steel slag
+  - fly ash
+  - red mud

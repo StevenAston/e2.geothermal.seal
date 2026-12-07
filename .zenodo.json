@@ -1,0 +1,29 @@
+{
+	"title": "Batch geochemical screening of CO₂-cured industrial wastes for a mineral seal between stacked enhanced geothermal reservoirs",
+	"upload_type": "publication",
+	"publication_type": "preprint",
+	"creators": [
+		{ "name": "Aston, Steven", "orcid": "0009-0001-0772-9932" }
+	],
+	"description": "Draft preprint, not peer reviewed. PHREEQC batch calculations screening basic oxygen furnace slag, fly ash and red mud cured with CO₂ as a mineral seal between stacked enhanced geothermal reservoirs. These are batch results with surrogate mineral phases and partly uncalibrated kinetics; they do not show that a seal forms, lowers permeability or lasts. Text and figures are CC-BY-4.0; the accompanying code is MIT.",
+	"version": "0.1.0",
+	"language": "eng",
+	"access_right": "open",
+	"license": "cc-by-4.0",
+	"keywords": [
+		"enhanced geothermal systems",
+		"mineral carbonation",
+		"PHREEQC",
+		"geochemical modelling",
+		"steel slag",
+		"fly ash",
+		"red mud"
+	],
+	"related_identifiers": [
+		{
+			"identifier": "https://github.com/StevenAston/e2.geothermal.seal",
+			"relation": "isSupplementedBy",
+			"resource_type": "software"
+		}
+	]
+}

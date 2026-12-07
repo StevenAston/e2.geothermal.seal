@@ -61,7 +61,9 @@
     ],
     "issued": { "date-parts": [[2009]] },
     "container-title": "Geochimica et Cosmochimica Acta",
-    "DOI": "10.1016/j.gca.2009.06.035"
+    "DOI": "10.1016/j.gca.2009.06.035",
+    "volume": "73",
+    "page": "5646-5657"
   },
   {
     "id": "saldi2012",
@@ -75,7 +77,8 @@
     "issued": { "date-parts": [[2012]] },
     "container-title": "Geochimica et Cosmochimica Acta",
     "page": "93-109",
-    "DOI": "10.1016/j.gca.2011.12.005"
+    "DOI": "10.1016/j.gca.2011.12.005",
+    "volume": "83"
   },
   {
     "id": "palandri2004",
@@ -89,7 +92,8 @@
     "publisher": "U.S. Geological Survey",
     "collection-title": "U.S. Geological Survey Open-File Report",
     "number": "2004-1068",
-    "page": "70 p."
+    "page": "70 p.",
+    "DOI": "10.3133/ofr20041068"
   },
   {
     "id": "gislason2003",
@@ -201,7 +205,12 @@
     "type": "article-journal",
     "title": "Fracture sealing with microbially induced calcium carbonate precipitation: A field study",
     "author": [
-      { "family": "Phillips", "given": "Adrienne J." }
+      { "family": "Phillips", "given": "Adrienne J." }, { "family": "Cunningham", "given": "Alfred B." },
+      { "family": "Gerlach", "given": "Robin" }, { "family": "Hiebert", "given": "Randy" },
+      { "family": "Hwang", "given": "Chiachi" }, { "family": "Lomans", "given": "Bartholomeus P." },
+      { "family": "Westrich", "given": "Joseph" }, { "family": "Mantilla", "given": "Cesar" },
+      { "family": "Kirksey", "given": "Jim" }, { "family": "Esposito", "given": "Richard" },
+      { "family": "Spangler", "given": "Lee" }
     ],
     "issued": { "date-parts": [[2016]] },
     "container-title": "Environmental Science & Technology",
@@ -213,11 +222,12 @@
   {
     "id": "lbnl_cape",
     "type": "webpage",
-    "title": "LBNL Cape Station monitoring",
+    "title": "Scientists develop new technology to continuously monitor geothermal energy operations",
     "author": [
       { "literal": "Lawrence Berkeley National Laboratory" }
     ],
-    "URL": "https://newscenter.lbl.gov/?p=57528"
+    "URL": "https://newscenter.lbl.gov/?p=57528",
+    "issued": { "date-parts": [[2026, 4, 6]] }
   },
   {
     "id": "fervo_cape",
@@ -226,7 +236,8 @@
     "author": [
       { "literal": "Fervo Energy" }
     ],
-    "URL": "https://www.barchart.com/story/news/3193818/fervo-energy-learning-curve-continues-on-3rd-generation-well-design-boosting-drilling-rates-by-143-since-its-first-cape-station-well"
+    "URL": "https://www.barchart.com/story/news/3193818/fervo-energy-learning-curve-continues-on-3rd-generation-well-design-boosting-drilling-rates-by-143-since-its-first-cape-station-well",
+    "issued": { "date-parts": [[2026, 7, 8]] }
   },
   {
     "id": "blanc2012",
@@ -539,5 +550,51 @@
     "page": "3096-3103",
     "issued": { "date-parts": [[2002]] },
     "DOI": "10.1021/es010130n"
+  },
+  {
+    "id": "rosenbauer2012",
+    "type": "article-journal",
+    "title": "Carbon sequestration via reaction with basaltic rocks: Geochemical modeling and experimental results",
+    "author": [
+      { "family": "Rosenbauer", "given": "Robert J." }, { "family": "Thomas", "given": "Burt" },
+      { "family": "Bischoff", "given": "James L." }, { "family": "Palandri", "given": "James" }
+    ],
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "89",
+    "page": "116-133",
+    "issued": { "date-parts": [[2012]] },
+    "DOI": "10.1016/j.gca.2012.04.042"
+  },
+  {
+    "id": "garcia2010",
+    "type": "article-journal",
+    "title": "Experiments and geochemical modelling of CO2 sequestration by olivine: Potential, quantification",
+    "author": [
+      { "family": "Garcia", "given": "B." }, { "family": "Beaumont", "given": "V." },
+      { "family": "Perfetti", "given": "E." }, { "family": "Rouchon", "given": "V." },
+      { "family": "Blanchet", "given": "D." }, { "family": "Oger", "given": "P." },
+      { "family": "Dromart", "given": "G." }, { "family": "Huc", "given": "A.-Y." },
+      { "family": "Haeseler", "given": "F." }
+    ],
+    "container-title": "Applied Geochemistry",
+    "volume": "25",
+    "issue": "9",
+    "page": "1383-1396",
+    "issued": { "date-parts": [[2010]] },
+    "DOI": "10.1016/j.apgeochem.2010.06.009"
+  },
+  {
+    "id": "rimstidt1980",
+    "type": "article-journal",
+    "title": "The kinetics of silica-water reactions",
+    "author": [
+      { "family": "Rimstidt", "given": "J. D." }, { "family": "Barnes", "given": "H. L." }
+    ],
+    "container-title": "Geochimica et Cosmochimica Acta",
+    "volume": "44",
+    "issue": "11",
+    "page": "1683-1699",
+    "issued": { "date-parts": [[1980]] },
+    "DOI": "10.1016/0016-7037(80)90220-3"
   }
 ]
