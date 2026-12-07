@@ -165,7 +165,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.11 — Preprint package — CHECKPOINT 2
 - **Depends:** G0 (Steve's go/no-go comes before any drafting; if Gate 0 fails, Steve decides whether a negative-result preprint is written)
-- **Status:** doing (Claude Code/Sonnet 5.5)
+- **Status:** review — draft, `CITATION.cff` and `.zenodo.json` ready for Steve (PR #14); 235 tests and lint pass. Nothing uploaded to Zenodo.
 - **Spec:** §5.6, §7.5
 - **Do:** preprint draft in `docs/preprint/`, `CITATION.cff` (ORCID 0009-0001-0772-9932), `.zenodo.json`.
 - **Done when:** Steve approves the draft for upload to Zenodo.
