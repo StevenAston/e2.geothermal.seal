@@ -159,7 +159,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10i — Reproduction reruns of the 14 long BOF slag sorption runs (non-blocking)
 - **Depends:** T0.10e
-- **Status:** todo
+- **Status:** todo — 2 of 14 done (`e05_trace_sinks_0038` and `_bof_hematite_90_0007` rerun 2026-12-06, both byte-identical, `5e4677e`). The comparison script stops each case at 2 hours, so raise that limit for the remaining 12.
 - **Do:** whenever cores are free, force-rerun the 14 E0.5 BOF slag sorption runs listed in `docs/validation/t010e-repro.md` ("Runs excluded from the sample") into a scratch folder, shortest first (`e05_trace_sinks_0038` and `_bof_hematite_90_0007` at about 1 h first), using the T0.10e comparison script. These cases are expected to exceed 2 hours; Steve approved them with G0. Blocks nothing.
 - **Done when:** each rerun's outputs are compared byte for byte with the cached run and the result is added to `docs/validation/t010e-repro.md`. Any mismatch is reported to Steve.
 
