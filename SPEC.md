@@ -183,7 +183,7 @@ $$r = \sum_m k_{25,m}\exp\left[-\frac{E_{a,m}}{R}\left(\frac{1}{T}-\frac{1}{298.
 
 Per run: phase amounts over time; net solid-volume change as a fraction of initial reagent solid volume; CO₂ mineralised (mol/kg reagent and t/t); pH; aqueous Cr, V, Ni, As, Se; precipitated carbonate and silica volume per kg water (E0.3, E0.4).
 
-### 7.4 Gate 0 (thresholds **PROPOSED**, Steve to confirm)
+### 7.4 Gate 0 (thresholds confirmed by Steve with G0, 2026-12-06)
 
 Pass if **at least one** waste-containing mix:
 

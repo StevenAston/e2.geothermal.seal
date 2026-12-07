@@ -134,7 +134,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.10e — Incremental rerun, reproduction check and revised Stage 0 report — CHECKPOINT 2
 - **Depends:** T0.10b, T0.10c, T0.10d, T0.10g, T0.10h
-- **Status:** review (claude/opus-5.5) — main grid fresh from `b02bad3` (911/912; basalt 0032 timed out, not evaluated); reproduction check 23/23 byte-identical; Gate 0 on min(kinetic, equilibrium): PASS uncalibrated (BOF slag, Class C), BOF slag and Class C pass at 0.027, Class C fails at 0.0111. [Report](docs/validation/t010e.md)
+- **Status:** done (set by Steve, 2026-12-06, with G0) — main grid fresh from `b02bad3` (911/912; basalt 0032 timed out, not evaluated); reproduction check 23/23 byte-identical; Gate 0 on min(kinetic, equilibrium): PASS uncalibrated (BOF slag, Class C), BOF slag and Class C pass at 0.027, Class C fails at 0.0111. [Report](docs/validation/t010e.md)
 - **Spec:** §5.5, §7.3, §7.4, §7.5
 - **Do:**
     1. **Dry run.** Apply Steve's T0.10h seed scope: every kinetic-precipitation case in `e02_kinetic_grid` gets the registry growth seed (`kin.carbonate_growth_seed`, 10⁻⁶ mol/kgw). Equilibrium cases get none, so the sweep expander must apply the seed axis to kinetic cases only. From a clean, committed tree, run every Stage 0 sweep **without `--force`** in dry-run mode (add one if missing) and list, per experiment, cache hits and misses.
@@ -154,8 +154,14 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### G0 — Gate 0 review (Steve) — CHECKPOINT 2 (decided before T0.11 starts)
 - **Depends:** T0.10e
-- **Status:** todo
+- **Status:** done — **GO (Steve, 2026-12-06).** BOF slag is the lead reagent (passes at every rate tested, about 56–74 % min 2-year gain). Class C fly ash is a rate-dependent secondary candidate (passes uncalibrated and at 0.027; fails at 0.0111). Class F fly ash and red mud fail standalone. SPEC §7.4 threshold confirmed as used. The 14 long BOF slag sorption runs stay covered by the E0.5 reproduction check; their reruns (T0.10i) are non-blocking.
 - **Done when:** Steve records go or no-go here. No-go ends the project or triggers a rescope.
+
+### T0.10i — Reproduction reruns of the 14 long BOF slag sorption runs (non-blocking)
+- **Depends:** T0.10e
+- **Status:** todo
+- **Do:** whenever cores are free, force-rerun the 14 E0.5 BOF slag sorption runs listed in `docs/validation/t010e-repro.md` ("Runs excluded from the sample") into a scratch folder, shortest first (`e05_trace_sinks_0038` and `_bof_hematite_90_0007` at about 1 h first), using the T0.10e comparison script. These cases are expected to exceed 2 hours; Steve approved them with G0. Blocks nothing.
+- **Done when:** each rerun's outputs are compared byte for byte with the cached run and the result is added to `docs/validation/t010e-repro.md`. Any mismatch is reported to Steve.
 
 ### T0.11 — Preprint package — CHECKPOINT 2
 - **Depends:** G0 (Steve's go/no-go comes before any drafting; if Gate 0 fails, Steve decides whether a negative-result preprint is written)
@@ -191,7 +197,8 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 - **Status:** todo
 - **Spec:** §5.2, §8.2, §8.4
 - **Do:** build the PhreeqcRM adapter in `e2seal.engine` (initialise from templates, step concentration arrays, thread count within the worker cap).
-- **Done when:** charge balance and total H and O drift stay below a registry tolerance over 10,000 steps; L2 difference from PHREEQC's TRANSPORT block is ≤ 1% for a conservative tracer and for calcite dissolution with feedback off; the adaptive step respects Courant ≤ 1 and ≤ 1% porosity change per step.
+- **Checkpoint/restart (ADR 0006, written and approved by Steve before coding):** write the full model state (PhreeqcRM chemistry plus heat, flow, porosity and permeability fields, and the time-step controller) to disk at fixed simulated-time boundaries set in the scenario. Every run is chunked at the same boundaries whether or not it is interrupted, so a resumed run cannot be told apart from an uninterrupted one. A killed run resumes from its last checkpoint. The chunk interval is part of the run key. Basis: the 2026-12-04 Stage 0 step-and-reload test (bit-exact resume; about 1e-4 relative difference from a single-pass run).
+- **Done when:** a run killed mid-chunk and resumed in a new process matches an uninterrupted run byte for byte; the difference between chunked and single-pass runs is reported as a numerical uncertainty; charge balance and total H and O drift stay below a registry tolerance over 10,000 steps; L2 difference from PHREEQC's TRANSPORT block is ≤ 1% for a conservative tracer and for calcite dissolution with feedback off; the adaptive step respects Courant ≤ 1 and ≤ 1% porosity change per step.
 
 ### T1.5 — Initial and boundary conditions, stage 1 scenarios
 - **Depends:** T1.4, T0.5
@@ -229,7 +236,7 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 - T0.10c follow-up: add Swedlund & Webster (1999) HFO silicate constants (carried in `wateq4f.dat` on H4SiO4), checked against the primary paper, as a competitor. Silicate is the main anion competitor in these Si-rich runs, and leaving it out overstates As, Se and Cr(VI) sorption. (T0.10c, claude/opus-5.5)
 - T0.10c follow-up: find surface constants for reduced V (V(IV)/V(III)) and weak-site Cr(III), and the missing vanadate reactions HydroGeoLogic (1999, p. 7) says are needed, so that sorbed V and Cr under anoxic placement become bounds rather than partial sinks. (T0.10c, claude/opus-5.5)
 - T0.10e: explain the oxic Bayer red mud runs ending with O(0) of about 0.46 mol/kgw in both sorption arms. The dissolved O₂ is far above air saturation and may be a redox-mode artefact. (T0.10c, claude/opus-5.5)
-- T0.10e (Steve: decide with the T0.10e rerun, needs an ADR and a schema bump): resumable kinetic runs. Run every case step by step, DUMP all state (`*_RAW` blocks) to disk after each chunk of kinetic steps, and start the next chunk in a fresh IPhreeqc instance from that dump, whether or not the run was interrupted. A 2026-12-04 test on a real fly ash case with sorption (75 output rows) gave a bit-exact match between an uninterrupted step-and-reload run and one killed in chunk 4 and resumed in a new process. Step-and-reload differed from the current one-pass run by up to ~1e-4 relative (pH 1.8e-5, Ca 1.2e-4), so all run keys change. This is the state rebuild AGENTS.md forbids for Stage 1, so Stage 0 needs an explicit exception. (T0.10f follow-up, claude/opus-5.5)
+- **Accepted by Steve 2026-12-06 for Stage 1 only (T1.4, ADR 0006); not retrofitted to Stage 0**, because re-keying every finished Stage 0 run would cost about 31+ CPU-hours for a ~1e-4 change that cannot move a Gate 0 verdict. Original note: T0.10e (Steve: decide with the T0.10e rerun, needs an ADR and a schema bump): resumable kinetic runs. Run every case step by step, DUMP all state (`*_RAW` blocks) to disk after each chunk of kinetic steps, and start the next chunk in a fresh IPhreeqc instance from that dump, whether or not the run was interrupted. A 2026-12-04 test on a real fly ash case with sorption (75 output rows) gave a bit-exact match between an uninterrupted step-and-reload run and one killed in chunk 4 and resumed in a new process. Step-and-reload differed from the current one-pass run by up to ~1e-4 relative (pH 1.8e-5, Ca 1.2e-4), so all run keys change. This is the state rebuild AGENTS.md forbids for Stage 1, so Stage 0 needs an explicit exception. (T0.10f follow-up, claude/opus-5.5)
 - T0.10e: diagnose two T0.10c sorption runs that stall deterministically: `e05_trace_sinks_0177_fly_ash_c` at kinetic step 84, simulated day 1155.02 (reached in ~20 min), and `e05_trace_sinks_bof_hematite_90_0019_bof_slag` at step 71, day 79.4328 (~41 min). Simulated time did not advance for 2.5 h in instrumented reruns while CVODE kept retrying. Candidates: the overloaded tiny hematite surface (fly ash), solver controls per T0.10d's rule. (T0.10c, claude/opus-5.5)
 - Repo-wide: add `.gitattributes` with `data/thermo/** -text` (or `eol=lf`). With `core.autocrlf=true`, a fresh Windows checkout writes CRLF, which changes the SHA-256 recorded in `data/thermo/README.md` and every run key. (T0.10c, claude/opus-5.5)
 - Sweep runner: one shared case queue across sweeps launched together, under the same global worker cap (AGENTS.md Rule 6), keeping case IDs, run keys, report order and per-sweep accounting, with cases measured as long dispatched first. In the T0.10c rerun, 14 of 16 slots idled while two 221.5 °C BOF slag cases (~58 CPU min each) held the first sweep's barrier and 216 queued cases waited. Saving not benchmarked. (T0.10c performance review)
