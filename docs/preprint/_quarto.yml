@@ -1,0 +1,19 @@
+# Quarto project for the Stage 0 preprint (T0.11a, ADR 0007).
+# Render: pixi run preprint-render (from the repository root).
+project:
+  render:
+    - paper.qmd
+  output-dir: _output
+
+bibliography: ../../data/bib/references.json
+# Author-date citations (Steve, T0.11a) instead of the kit's numeric default.
+csl: _extensions/scipub/csl/elsevier-harvard.csl
+# _values.yml file sources are paths from the repository root.
+scipub-values-root: ../..
+scipub-figure-manifest: figure-provenance.json
+
+format:
+  scipub-pdf: default
+  # One self-contained file: the figures live in reports/, outside this project.
+  scipub-html:
+    embed-resources: true

@@ -18,7 +18,7 @@ jobs:
       - name: Set up pixi
         uses: prefix-dev/setup-pixi@v0.8.1
         with:
-          pixi-version: v0.82.0
+          pixi-version: v0.86.0
           cache: true
 
       - name: Lint
@@ -32,3 +32,68 @@ jobs:
 
       - name: Smoke-test CLI
         run: pixi run e2seal --help
+
+  # T0.11a, ADR 0007: render the preprint (PDF and HTML) with sci.pub.kit.
+  preprint:
+    runs-on: ${{ matrix.os }}
+    env:
+      # Pinned TinyTeX release, as in sci.pub.kit (its ADR 0001).
+      TINYTEX_VERSION: "2026.12.04"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pixi
+        uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          pixi-version: v0.86.0
+          environments: paper
+          cache: true
+
+      - name: Install pinned TinyTeX (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://yihui.org/tinytex/install-bin-unix.sh | sh
+          echo "$HOME/.TinyTeX/bin/x86_64-linux" >> "$GITHUB_PATH"
+
+      - name: Install pinned TinyTeX (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://tinytex.yihui.org/install-bin-windows.ps1 -OutFile install-tinytex.ps1
+          ./install-tinytex.ps1
+          "$env:APPDATA\TinyTeX\bin\windows" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Preinstall LaTeX packages (Linux)
+        if: runner.os == 'Linux'
+        run: tlmgr install $(tr -d '\r' < docs/preprint/tex-packages.txt | grep -v '^[[:space:]]*$')
+
+      - name: Preinstall LaTeX packages (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: tlmgr install (Get-Content docs/preprint/tex-packages.txt | Where-Object { $_ -match '\S' })
+
+      - name: Install MathJax for offline HTML maths
+        run: pixi run -e paper preprint-math-setup
+
+      # Kit warnings (bare numbers, hand-written citations, unused values) do not stop a
+      # render, so fail the job on them here (T0.11a done condition).
+      - name: Render the preprint (PDF and HTML), failing on kit warnings
+        shell: bash
+        run: |
+          set -o pipefail
+          pixi run -e paper quarto render docs/preprint -M latex-auto-install:false 2>&1 | tee render.log
+          if grep -q '(W) scipub' render.log; then
+            echo "::error::scipub reported warnings; see the render log above"
+            exit 1
+          fi
+
+      - name: Upload the rendered preprint
+        uses: actions/upload-artifact@v4
+        with:
+          name: preprint-${{ runner.os }}
+          path: docs/preprint/_output/

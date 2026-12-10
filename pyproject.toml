@@ -55,3 +55,15 @@ e2seal = { path = ".", editable = true }
 test = "pytest -n auto"
 lint = "ruff check ."
 format = "ruff format ."
+
+[tool.pixi.feature.paper.dependencies]
+quarto = "1.11.*"
+nodejs = ">=26,<27"
+
+[tool.pixi.environments]
+paper = ["paper"]
+
+[tool.pixi.feature.paper.tasks]
+preprint-math-setup = "npm ci --prefix docs/preprint/_extensions/scipub/node --no-audit --no-fund"
+preprint-values = "e2seal report preprint-values"
+preprint-render = "quarto render docs/preprint"

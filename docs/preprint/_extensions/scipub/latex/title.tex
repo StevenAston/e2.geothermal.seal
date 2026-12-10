@@ -1,0 +1,11 @@
+$-- scipub title partial (T3b). Replaces Quarto's title.tex: the title block
+$-- itself is typeset in before-body.tex; this only sets document metadata
+$-- and the running-header text.
+$if(title)$
+\title{$title$}
+$endif$
+\author{$for(authors)$$it.name.literal$$sep$ \and $endfor$}
+\date{$date$}
+\makeatletter
+\newcommand{\scipub@status}{$if(status)$$status$$else$Draft version $if(date)$$date$$else$\today$endif$$endif$}
+\makeatother

@@ -1,0 +1,213 @@
+---
+title: "Batch geochemical screening of CO₂-cured industrial wastes for a mineral seal between stacked enhanced geothermal reservoirs"
+author:
+  - name: Steven Aston
+    orcid: 0009-0001-0772-9932
+    affiliations:
+      - name: Independent researcher
+date: 2026-12-09
+keywords: [enhanced geothermal systems, CO₂ mineralisation, PHREEQC, steel slag, fly ash, fracture sealing]
+abstract: |
+  A cooled enhanced geothermal system (EGS) reservoir could be reused by drilling a hotter level beneath it from the same pad, provided the two levels do not short-circuit. We ask whether a seal made from industrial waste solids cured with {{< ce CO2 >}} is chemically plausible. This first stage uses PHREEQC batch calculations at {{< val ref.pore_pressure >}} to screen basic oxygen furnace (BOF) steel slag, Class C and Class F fly ash and Bayer red mud, with basalt, olivine and lime for comparison. The screening criterion was a net solid-volume gain of at least {{< val gate.threshold >}} within two years at {{< val gate.temp_min >}} to {{< val gate.temp_max >}}, scored conservatively as the smaller of a kinetic-precipitation and an equilibrium-precipitation run. BOF slag and Class C fly ash met it. With uncalibrated dissolution rates their best gains were {{< val abstract.bof_slag.best >}} and {{< val abstract.fly_ash_c.best >}}. With rates scaled to laboratory olivine uptake, BOF slag gained about {{< val abstract.calib.bof_slag >}} and Class C ash about {{< val abstract.calib.fly_ash_c >}}; at a lower, basalt-fitted rate Class C ash fell just short ({{< val abstract.calib.fly_ash_c_basalt_lo >}} to {{< val abstract.calib.fly_ash_c_basalt_hi >}}), and BOF slag was not run. Class F ash and red mud did not meet the criterion. In the batch heating tests, little carbonate precipitated from the separated fluid: filling one litre of pore would take at least {{< val e03.fly_ash_c.kgw_per_litre >}} of water for the best waste (Class C ash), {{< val e03.bof_slag.kgw_per_litre >}} for BOF slag and {{< val e03.lime.kgw_per_litre >}} even for lime. This low yield points towards reacting solids placed where the seal is wanted, although flow volumes, deposit location and effect on permeability were not modelled. BOF slag releases substantial Cr and V in the model and, in oxic water, hexavalent chromium. These are batch results with surrogate mineral phases and partly uncalibrated kinetics. They do not show that a seal forms, lowers permeability or lasts.
+---
+
+Draft preprint, not peer reviewed. Version 0.1.0. Text and figures: CC-BY-4.0. Code: MIT.
+
+## Introduction {#sec-intro}
+
+In an EGS, heat is extracted by circulating water through stimulated fractures in hot, low-permeability rock. The rock cools with production. Drilling a second, deeper level from the same pad would reuse surface infrastructure, but a connection between the levels would let water bypass the hot rock. The concept studied here places reactive solids at the base of the depleted upper zone (level A) and cures them with {{< ce CO2 >}}, so that the growth in solid volume closes flow paths before the lower level (level B) is developed.
+
+Carbonate precipitation has been used to seal fractures in the field by a microbial route at shallow, cool conditions [@phillips2016], which would not be expected to work at the temperatures considered here. Carbonation of basalt and olivine under {{< ce CO2 >}} pressure has been measured in the laboratory [@rosenbauer2012; @garcia2010].
+
+The study is staged, with a go or no-go gate after each stage. This preprint reports Stage 0, batch geochemistry, which asks:
+
+1. Which reagents react with {{< ce CO2 >}}-charged water fast enough at {{< qty 90 °C >}} to {{< qty 250 °C >}}?
+2. What net change in solid volume does each produce?
+3. Does fluid from the cooled zone precipitate carbonate when heated to level B conditions?
+4. Does hot fluid from level B deposit silica when cooled?
+5. Which trace metals are mobilised?
+6. How much {{< ce CO2 >}} is mineralised per tonne of reagent?
+
+Transport, permeability change and the location of precipitation belong to Stage 1 (a one-dimensional column across the A–B boundary) and are not addressed here.
+
+## Methods {#sec-methods}
+
+### Reference case {#sec-reference-case}
+
+The reference case is loosely modelled on the Cape Station EGS development in Utah. It is not a model of that site.
+
+| Quantity | Base value | Basis |
+| --- | --- | --- |
+| Depth of level A | {{< val ref.level_a_depth >}} | assumption |
+| Offset from level A to level B | {{< val ref.offset >}} | assumption (study design) |
+| Geothermal gradient | {{< val ref.gradient >}} | monitoring at Cape: {{< qty 170 °C >}} at about {{< qty 2.1 km >}} |
+| Original temperature at A | {{< val ref.temp_a >}} | reported resource temperature |
+| Temperature at B | {{< val ref.temp_b >}} | derived |
+| Cooled zone A | {{< val ref.temp_a_cooled >}} | assumption |
+| Pore pressure | {{< val ref.pore_pressure >}} | derived, about hydrostatic |
+| Formation water | dilute Na–Cl | assumption; no site analysis used |
+| Host rock | granitoid | Utah FORGE petrography, a neighbouring site |
+
+Sources for the reference case: gradient monitoring at Cape [@lbnl_cape], resource temperature [@fervo_cape] and Utah FORGE petrography [@jones2019_forge].
+
+### Thermodynamic model {#sec-thermodynamics}
+
+All chemistry was computed with PHREEQC [@parkhurst2013] through IPhreeqc [@charlton2011], using the Thermoddem database, version 1.10 [@blanc2012], with a versioned overlay that adds pressure corrections from ion molar volumes [@appelo2014] and Peng–Robinson constants and carbonate-species molar volumes for {{< ce CO2 >}} [@neveu2017]. Without such data, databases can treat {{< ce CO2 >}} as an ideal gas and badly overstate its solubility at these pressures.
+
+{{< ce CO2 >}} solubility was compared with the model of @duan2003. From {{< qty 5 °C >}} to {{< qty 150 °C >}} and {{< qty 0.1 MPa >}} to {{< qty 35 MPa >}} the error was at most {{< val sol.err_to_150c >}}. The model underpredicts solubility at higher temperatures, by {{< val sol.under_200c_lo >}} to {{< val sol.under_200c_hi >}} at {{< qty 200 °C >}} and {{< val sol.under_250c_lo >}} to {{< val sol.under_250c_hi >}} at {{< qty 250 °C >}} ([validation report](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t04.md)). The activity model is B-dot; runs with ionic strength above {{< qty 1 mol/kg >}} of water were flagged ({{< val e02.bayer_red_mud.high_i_runs >}} red mud runs).
+
+### Kinetics {#sec-kinetics}
+
+Primary minerals dissolve by a transition-state rate law with Arrhenius temperature dependence, with parameters mainly from @palandri2004 and, for basaltic glass, @gislason2003. Reactive surface area follows from particle diameter ({{< qty 10 µm >}}, {{< qty 50 µm >}} or {{< qty 200 µm >}}) and a roughness factor. Some phases without published rates use analogue minerals, which is an assumption.
+
+Two treatments of secondary precipitation were run for every kinetic case:
+
+- **Kinetic:** calcite, magnesite, quartz and chalcedony nucleate and grow at finite rates. Growth rate forms follow published work for magnesite [@saldi2009; @saldi2012], quartz and chalcedony [@rimstidt1980]. The nucleation term is uncalibrated.
+- **Equilibrium:** secondary phases precipitate as soon as they are saturated.
+
+Neither is a bound on solid volume. The kinetic treatment can leave bulkier metastable phases, or lag far behind equilibrium where nucleation is slow. Dolomite was suppressed.
+
+Kinetic runs of the main grid carry a floor of {{< val kin.carbonate_growth_seed >}} of water on the surface used to grow new calcite and magnesite, as do the calibrated cases of @sec-calibration except one, noted there. The floor was introduced late in the study, so the laboratory comparison, nucleation sensitivity and trace-metal sensitivities quoted below come from runs made without it. This is a numerical device: from {{< qty 1e-10 mol/kg >}} to {{< qty 1e-6 mol/kg >}} it moved two-year volume gain by at most {{< val seed.max_gain_change >}} percentage points. An earlier solver setting produced a false loss of precipitate in some runs; the corrected scheme integrates the new phases by backward Euler, and cases that still show clamp warnings are excluded from the screening.
+
+### Reagents {#sec-reagents}
+
+Each reagent is an assemblage of database minerals based on typical published compositions ([reagent documentation](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/reagents.md)). Glassy and poorly characterised phases are represented by crystalline surrogates, so **results for the waste reagents are bounds, not predictions for any particular material**. In the BOF slag assemblage the calcium ferrite is represented by an iron hydrogarnet that reacts quickly, an upper bound on ferrite carbonation. Compositions draw on @chaurand2007, @yildirim2011 and @proctor2000 for slag, @izquierdo2012 and @chancey2010 for fly ash, and @grafe2011 and @mayes2011 for red mud, with certified reference materials where noted in the registry. No supplier assay was used.
+
+Trace Cr, V, Ni, As and Se are assigned to host minerals and released in proportion as the host dissolves. The baseline fluid is anoxic and rock-buffered; an oxic case represents air-saturated conditioning water.
+
+### Experiments {#sec-experiments}
+
+::: {.wide}
+| ID | Design | Grid | Completed |
+| --- | --- | --- | ---: |
+| E0.1 | Equilibrium with excess {{< ce CO2 >}} | {{< val grid.e01.reagents >}} reagents (including host rock); {{< qty 90 °C >}} to {{< qty 250 °C >}}; {{< qty 15 MPa >}}, {{< qty 25 MPa >}}, {{< qty 35 MPa >}}; {{< qty 0.5 kg >}}, {{< qty 1 kg >}}, {{< qty 2 kg >}} solid per kg water | {{< val runs.e01.completed >}} of {{< val runs.e01.total >}} |
+| E0.2 | Kinetic time series to 10 years | {{< val grid.e02.reagents >}} reagents; {{< qty 104 °C >}}, {{< qty 150 °C >}}, {{< qty 204 °C >}}, {{< qty 221.5 °C >}}; {{< qty 25 MPa >}}; {{< qty 10 µm >}}, {{< qty 50 µm >}}, {{< qty 200 µm >}}; anoxic and oxic; both precipitation treatments; {{< qty 1 kg >}} solid per kg water | {{< val runs.e02.completed >}} of {{< val runs.e02.total >}} |
+| E0.3 | Equilibrate at T_A, separate the fluid, heat to T_B | T_A {{< qty 90 °C >}}, {{< qty 104 °C >}}, {{< qty 120 °C >}}; T_B {{< qty 180 °C >}}, {{< qty 204 °C >}}, {{< qty 222 °C >}}; {{< val grid.e03.reagents >}} reagents | {{< val runs.e03.completed >}} of {{< val runs.e03.total >}} |
+| E0.4 | Equilibrate with host rock at T_B, cool to T_A | T_B {{< qty 204 °C >}}, {{< qty 222 °C >}}, {{< qty 238 °C >}}; T_A {{< qty 90 °C >}}, {{< qty 104 °C >}}, {{< qty 120 °C >}} | {{< val runs.e04.completed >}} of {{< val runs.e04.total >}} |
+:::
+
+Trace-metal release (E0.5) is read from the E0.2 runs. Net solid-volume change is expressed as a fraction of the initial reagent solid volume.
+
+### Screening criterion {#sec-criterion}
+
+Stage 0 passes if at least one waste reagent gains at least {{< val gate.threshold >}} net solid volume within two years at some temperature from {{< val gate.temp_min >}} to {{< val gate.temp_max >}} at {{< val ref.pore_pressure >}}. For each case (reagent, temperature, particle size, redox) the peak gain within two years is found in both the kinetic and the equilibrium run, and **the smaller of the two is the score**. There are {{< val gate.bof_slag.cases >}} such cases per waste.
+
+The criterion was revised during the study, after early Stage 0 results had been seen. The original version also required carbonate precipitation in the heating step (E0.3) and did not pair the two precipitation treatments. The heating-step requirement was dropped when that deposit proved very small (@sec-thermal), and the paired minimum was added to guard against both inflated and delayed volume gain. The revised thresholds were confirmed on 2026-12-06. They are a screening choice, not a derived sealing requirement.
+
+## Results {#sec-results}
+
+### Screening outcome {#sec-screening}
+
+With uncalibrated primary rates, BOF slag and Class C fly ash met the criterion in all {{< val gate.bof_slag.cases >}} cases; Class F ash and red mud met it in none.
+
+| Waste | Cases passing | Best score | Same case at exactly 2 years | Conditions of best case |
+| --- | ---: | ---: | ---: | --- |
+| BOF slag | {{< val gate.bof_slag.passing >}} of {{< val gate.bof_slag.cases >}} | {{< val gate.bof_slag.best >}} | {{< val gate.bof_slag.best_at_2yr >}} | {{< val gate.bof_slag.best_temp >}}, anoxic, {{< val gate.bof_slag.best_size >}} |
+| Class C fly ash | {{< val gate.fly_ash_c.passing >}} of {{< val gate.fly_ash_c.cases >}} | {{< val gate.fly_ash_c.best >}} | {{< val gate.fly_ash_c.best_at_2yr >}} | {{< val gate.fly_ash_c.best_temp >}}, anoxic, {{< val gate.fly_ash_c.best_size >}} |
+| Class F fly ash | {{< val gate.fly_ash_f.passing >}} of {{< val gate.fly_ash_f.cases >}} | {{< val gate.fly_ash_f.best >}} | {{< val gate.fly_ash_f.best_at_2yr >}} | {{< val gate.fly_ash_f.best_temp >}}, oxic, {{< val gate.fly_ash_f.best_size >}} |
+| Bayer red mud | {{< val gate.bayer_red_mud.passing >}} of {{< val gate.bayer_red_mud.cases >}} | {{< val gate.bayer_red_mud.best >}} | {{< val gate.bayer_red_mud.best_at_2yr >}} | {{< val gate.bayer_red_mud.best_temp >}}, anoxic, {{< val gate.bayer_red_mud.best_size >}} |
+
+![Top: equilibrium {{< ce CO2 >}} mineralisation (E0.1) at {{< val ref.pore_pressure >}} and {{< qty 1 kg >}} reagent per kg water. Bottom: peak net solid-volume change within two years (E0.2) at {{< val gate.temp_min >}} to {{< qty 221.5 °C >}} for both precipitation treatments, including cases not evaluable.](../../reports/figures/stage0-carbonation.png){#fig-stage0-carbonation fig-env="figure*" fig-alt="Bar charts of equilibrium CO2 uptake per reagent and of two-year solid-volume change for kinetic and equilibrium precipitation."}
+
+![Net solid-volume change from {{< qty 1 s >}} to 10 years in the kinetic runs, with the two-year, {{< val gate.threshold >}} screening mark.](../../reports/figures/stage0-kinetics-timeseries.png){#fig-stage0-kinetics-timeseries fig-env="figure*" fig-alt="Time series of net solid-volume change on a logarithmic time axis, with the screening threshold marked at two years."}
+
+### Effect of rate calibration {#sec-calibration}
+
+Uncalibrated rates overpredict laboratory uptake. For basalt the model gave {{< val lab.basalt.model >}} t {{< ce CO2 >}} per tonne at 60 days ({{< qty 104 °C >}}) against {{< val lab.basalt.measured_lo >}} to {{< val lab.basalt.measured_hi >}} by mass measured at {{< qty 100 °C >}} and {{< qty 30 MPa >}} [@rosenbauer2012]. For olivine it gave {{< val lab.olivine.model >}} t/t at 14 days against {{< val lab.olivine.measured_lo >}} to {{< val lab.olivine.measured_hi >}} t/t at {{< qty 150 °C >}} and {{< qty 15 MPa >}} [@garcia2010] ([comparison](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010b.md)).
+
+Scaling all primary dissolution rates by {{< val calib.multiplier >}} fits the olivine uptake at 14 days. A refit to the basalt data gives {{< val calib.multiplier_basalt >}}, a factor of {{< val calib.basalt_ratio >}} lower. The two rocks disagree, so {{< val calib.multiplier >}} is used as the calibration and {{< val calib.multiplier_basalt >}} as a sensitivity. Results below are for {{< qty 50 µm >}}, anoxic cases.
+
+| Waste | Rate multiplier | Score at {{< qty 150 °C >}} | Score at {{< qty 204 °C >}} | Outcome |
+| --- | ---: | ---: | ---: | --- |
+| BOF slag | {{< val calib.multiplier >}} | {{< val calib.bof_slag.m027.t150.min >}} | {{< val calib.bof_slag.m027.t204.min >}} | pass |
+| Class C fly ash | {{< val calib.multiplier >}} | {{< val calib.fly_ash_c.m027.t150.min >}} | {{< val calib.fly_ash_c.m027.t204.min >}} | pass, narrowly |
+| Class C fly ash | {{< val calib.multiplier_basalt >}} | {{< val calib.fly_ash_c.m0111.t150.min >}} | {{< val calib.fly_ash_c.m0111.t204.min >}} | fail, narrowly |
+| BOF slag | {{< val calib.multiplier_basalt >}} | not run | not run | — |
+
+The kinetic run behind the BOF slag score at {{< qty 150 °C >}} and multiplier {{< val calib.multiplier >}} was made without the growth floor of @sec-kinetics; no seeded run was made for that case. The score shown ({{< val calib.bof_slag.m027.t150.min >}}) is from the equilibrium run, which was the smaller of the pair (unseeded kinetic: {{< val calib.bof_slag.m027.t150.kinetic >}}).
+
+The result for Class C ash therefore depends on a rate factor that the available data do not fix. For BOF slag the margin over the threshold is large at both rates tested, but it was not tested at the lower rate.
+
+Nucleation parameters had a small effect on {{< ce CO2 >}} uptake (at most {{< val nuc.max_uptake >}} t/t at two years over {{< val nuc.perturbations >}} perturbations, run before the growth floor was introduced) and on volume at {{< qty 204 °C >}} (at most {{< val nuc.max_vol_204c >}} percentage points). At {{< qty 150 °C >}}, however, a 100-fold change in the prefactor moved volume gain by up to {{< val nuc.max_vol_150c_olivine >}} percentage points (olivine; {{< val nuc.max_vol_150c_bof >}} for BOF slag) as silica phases swapped. That is larger than the margin by which Class C ash passes or fails.
+
+### CO₂ uptake and volume change {#sec-uptake}
+
+| Reagent | Maximum equilibrium uptake, t {{< ce CO2 >}}/t ({{< val ref.pore_pressure >}}, 1:1) | Maximum equilibrium volume change | Best two-year score, any temperature |
+| --- | ---: | ---: | ---: |
+| BOF slag | {{< val e01.bof_slag.max_uptake >}} | {{< val e01.bof_slag.max_dv >}} | {{< val e02.bof_slag.best_any_temp >}} |
+| Class C fly ash | {{< val e01.fly_ash_c.max_uptake >}} | {{< val e01.fly_ash_c.max_dv >}} | {{< val e02.fly_ash_c.best_any_temp >}} |
+| Class F fly ash | {{< val e01.fly_ash_f.max_uptake >}} | {{< val e01.fly_ash_f.max_dv >}} | {{< val e02.fly_ash_f.best_any_temp >}} |
+| Bayer red mud | {{< val e01.bayer_red_mud.max_uptake >}} | {{< val e01.bayer_red_mud.max_dv >}} | {{< val e02.bayer_red_mud.best_any_temp >}} |
+| Lime | {{< val e01.lime.max_uptake >}} | {{< val e01.lime.max_dv >}} | {{< val e02.lime.best_any_temp >}} |
+| Basalt | {{< val e01.basalt.max_uptake >}} | {{< val e01.basalt.max_dv >}} | {{< val e02.basalt.best_any_temp >}} |
+| Olivine | {{< val e01.olivine.max_uptake >}} | {{< val e01.olivine.max_dv >}} | {{< val e02.olivine.best_any_temp >}} |
+| Host granitoid | {{< val e01.host_granitoid.max_uptake >}} | {{< val e01.host_granitoid.max_dv >}} | not run |
+
+The kinetic values in the last column use uncalibrated rates. Volume gain and {{< ce CO2 >}} uptake do not track each other: lime takes up the most {{< ce CO2 >}} but gains little volume, and Class F ash gains some volume in equilibrium with no measurable uptake.
+
+### Heating and cooling steps {#sec-thermal}
+
+Carbonate precipitated on heating was very small. Filling one litre of pore would need at best {{< val e03.lime.kgw_per_litre >}} of water (lime), {{< val e03.fly_ash_c.kgw_per_litre >}} (Class C ash) or {{< val e03.bof_slag.kgw_per_litre >}} (BOF slag). Class F ash and red mud deposited none. Cooling fluid equilibrated with the host rock precipitated silica in all {{< val e04.silica_cases >}} cases, needing {{< val e04.kgw_per_litre_min >}} to {{< val e04.kgw_per_litre_max >}} of water per litre of pore.
+
+![Precipitate volume per kilogram of water on heating (E0.3) and cooling (E0.4) of separated fluid.](../../reports/figures/stage0-thermal-steps.png){#fig-stage0-thermal-steps fig-env="figure*" fig-alt="Precipitate volume per kilogram of water for each reagent on heating and for host-rock fluid on cooling."}
+
+### Trace metals {#sec-trace}
+
+Without sorption or trace solubility phases, which makes these upper estimates for the assumed compositions, the highest dissolved concentrations were:
+
+| Waste | Highest values, per kg of water |
+| --- | --- |
+| BOF slag, anoxic | Cr {{< val trace.bof_slag.anoxic.cr >}}, V {{< val trace.bof_slag.anoxic.v >}}, Ni {{< val trace.bof_slag.anoxic.ni >}} |
+| BOF slag, oxic | as above, with Cr(VI) {{< val trace.bof_slag.oxic.cr6 >}} |
+| Bayer red mud | V {{< val trace.bayer_red_mud.any.v >}}, Ni {{< val trace.bayer_red_mud.any.ni >}}, As {{< val trace.bayer_red_mud.any.as >}} |
+| Class F fly ash | V {{< val trace.fly_ash_f.any.v >}}, As {{< val trace.fly_ash_f.any.as >}} |
+| Class C fly ash | V {{< val trace.fly_ash_c.any.v >}}, As {{< val trace.fly_ash_c.any.as >}} |
+
+In oxic water without a sink, BOF slag reached {{< val trace.bof_slag.oxic.cr6_mg_lo >}} to {{< val trace.bof_slag.oxic.cr6_mg_hi >}} of Cr(VI) per kg of water in {{< val trace.bof_slag.oxic.cr6_cases >}} of {{< val trace.bof_slag.oxic.cr6_total >}} cases. In anoxic water Cr(VI) stayed below {{< val trace.bof_slag.anoxic.cr6 >}}. **Any use of BOF slag in this concept would need oxygen-free placement.**
+
+Two sensitivities lower some values ([sorption](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010c.md), [solubility phases](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010g.md)):
+
+- Sorption on newly formed hematite, using surface constants measured at {{< qty 25 °C >}} on hydrous ferric oxide [@dzombak1990], cut median peak As from BOF slag to about a tenth and V to about half, left Se unchanged, and moved volume gain by at most {{< val sorption.max_gain_change >}} percentage points. Capacity is an upper bound.
+- Allowing eskolaite ({{< ce Cr2O3 >}}) and {{< ce V2O4 >}} to precipitate held dissolved Cr near {{< val phases.cr_mg >}} and V at {{< val phases.v_mg >}} by two years, after an early V peak of {{< val phases.v_peak_lo >}} to {{< val phases.v_peak_hi >}}. These are lower estimates, and only BOF slag at {{< qty 150 °C >}} was run.
+
+![Peak dissolved trace-metal concentrations in the E0.2 waste runs, without sorption sinks or trace solubility phases.](../../reports/figures/stage0-trace-metals.png){#fig-stage0-trace-metals fig-env="figure*" fig-alt="Peak dissolved Cr, V, Ni, As and Se per waste reagent under anoxic and oxic conditions."}
+
+## Discussion {#sec-discussion}
+
+**Which reagents go forward.** BOF slag is the lead candidate. Class C fly ash is a secondary candidate whose result depends on the dissolution rate. Class F ash and red mud did not work on their own; mixtures were not tested.
+
+**Where the seal would come from.** The low yield in the heating step (@sec-thermal) counts against a seal built mainly from cations dissolved in the cooled zone and carried into hotter rock. It does not rule one out: the calculations give deposit per kilogram of water, not the cumulative flow available, where the deposit would form or how much is needed to restrict permeability. Stage 1 therefore pursues reaction of solids placed at the seal location. Stage 1 assumes the solids are already in place, as a prescribed loading profile, and tests under that assumption whether the inlet clogs before the layer reacts and whether the precipitate lowers permeability. Whether such solids can physically be placed in fractures remains open: Stage 1 does not model slurry transport or settling.
+
+**Limits of the comparison with experiments.** The basalt and olivine controls carbonate as expected in direction and order of magnitude, but only after rate scaling do they approach measured uptake, and one factor does not fit both. No experiment on the waste reagents at these conditions was used for calibration.
+
+**Environmental constraint.** The Cr and V concentrations in the no-sink calculations are high enough that containment, fluid monitoring and regulatory acceptability would need to be addressed before any field use. This study does not assess them.
+
+## Limitations {#sec-limitations}
+
+- Batch calculations assume perfect mixing. There is no transport, permeability, mechanics or thermal stress.
+- Waste compositions are typical published values, and glassy phases are crystalline surrogates.
+- Nucleation parameters and several analogue rate laws are uncalibrated.
+- The main grid uses uncalibrated primary rates; calibrated cases cover only {{< qty 50 µm >}} anoxic conditions at {{< qty 150 °C >}} and {{< qty 204 °C >}}.
+- {{< ce CO2 >}} solubility is underpredicted at {{< qty 200 °C >}} and above.
+- The water chemistry, cooled-zone temperature, depth and level offset are assumptions. The host rock mineralogy is from a neighbouring site, and its As and Se contents are assumed.
+- Smectite and calcium silicate hydrate molar volumes and some trace-element contents are assumed.
+- Of {{< val runs.e02.total >}} kinetic runs, one failed (basalt, exceeded the {{< val e02.timeout >}} time limit), leaving one basalt case unevaluated. One lime case is not evaluable because of a solver clamp warning. Neither affects a waste reagent.
+
+## Conclusions {#sec-conclusions}
+
+At the batch level, a {{< ce CO2 >}}-cured seal made from industrial waste is not ruled out. BOF steel slag gains well over the {{< val gate.threshold >}} screening threshold at every rate tested, and Class C fly ash passes or narrowly fails depending on the rate calibration. Carbonate transported in solution gave a low yield in the batch heating tests (at least {{< val e03.fly_ash_c.kgw_per_litre >}} of water per litre of pore filled for any waste reagent), so it is not the route pursued. BOF slag's chromium release requires oxygen-free placement and further assessment. The study proceeds to Stage 1, a one-dimensional column model, to test whether the reaction closes a flow path where it is wanted.
+
+## Code and data availability {.unnumbered}
+
+Code, parameter registry, scenarios, reports and run index: <https://github.com/StevenAston/e2.geothermal.seal>. The main grid ran from commit `b02bad3` with `phreeqcrm` 0.0.20. Every main-grid run has a hashed run key covering its inputs, database and solver version ([run index](https://github.com/StevenAston/e2.geothermal.seal/blob/main/reports/stage0-run-index.csv)). A reproduction check reran a sample of cached validation runs with byte-identical results ([report](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010e-repro.md)). Physical, chemical and reagent parameters are held in `data/registry/` with their sources, and the full parameter table is in the [Stage 0 report](https://github.com/StevenAston/e2.geothermal.seal/blob/main/reports/stage0.md).
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
+
+```{=latex}
+\onecolumn
+```
+
+{{< provenance >}}

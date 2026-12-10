@@ -20,3 +20,10 @@ results/
 # IDE & OS
 .DS_Store
 Thumbs.db
+
+# Preprint build outputs (ADR 0007): rendered PDF/HTML are release assets, not committed
+docs/preprint/_output/
+docs/preprint/.quarto/
+docs/preprint/*.tex
+docs/preprint/*_files/
+docs/preprint/_extensions/scipub/node/node_modules/
