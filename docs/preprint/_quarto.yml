@@ -14,4 +14,6 @@ scipub-figure-manifest: figure-provenance.json
 
 format:
   scipub-pdf: default
-  scipub-html: default
+  # One self-contained file: the figures live in reports/, outside this project.
+  scipub-html:
+    embed-resources: true

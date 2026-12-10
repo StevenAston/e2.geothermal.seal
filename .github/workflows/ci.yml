@@ -80,8 +80,17 @@ jobs:
       - name: Install MathJax for offline HTML maths
         run: pixi run -e paper preprint-math-setup
 
-      - name: Render the preprint (PDF and HTML)
-        run: pixi run -e paper quarto render docs/preprint -M latex-auto-install:false
+      # Kit warnings (bare numbers, hand-written citations, unused values) do not stop a
+      # render, so fail the job on them here (T0.11a done condition).
+      - name: Render the preprint (PDF and HTML), failing on kit warnings
+        shell: bash
+        run: |
+          set -o pipefail
+          pixi run -e paper quarto render docs/preprint -M latex-auto-install:false 2>&1 | tee render.log
+          if grep -q '(W) scipub' render.log; then
+            echo "::error::scipub reported warnings; see the render log above"
+            exit 1
+          fi
 
       - name: Upload the rendered preprint
         uses: actions/upload-artifact@v4

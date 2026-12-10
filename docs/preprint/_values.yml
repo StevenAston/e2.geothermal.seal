@@ -461,7 +461,7 @@ e01.bof_slag.max_uptake:
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#bof_slag,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#bof_slag,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.bof_slag.max_dv:
   value: 74.2134640741194
@@ -470,14 +470,14 @@ e01.bof_slag.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#bof_slag,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#bof_slag,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.fly_ash_c.max_uptake:
   value: 0.1747383507862909
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#fly_ash_c,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#fly_ash_c,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.fly_ash_c.max_dv:
   value: 36.1338474031374
@@ -486,14 +486,14 @@ e01.fly_ash_c.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#fly_ash_c,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#fly_ash_c,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.fly_ash_f.max_uptake:
   value: 0.0
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#fly_ash_f,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#fly_ash_f,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.fly_ash_f.max_dv:
   value: 11.730671377675595
@@ -502,14 +502,14 @@ e01.fly_ash_f.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#fly_ash_f,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#fly_ash_f,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.bayer_red_mud.max_uptake:
   value: 0.0017211156145656324
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#bayer_red_mud,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#bayer_red_mud,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.bayer_red_mud.max_dv:
   value: -33.16398064145429
@@ -518,14 +518,14 @@ e01.bayer_red_mud.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#bayer_red_mud,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#bayer_red_mud,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.lime.max_uptake:
   value: 0.5938784295359243
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#lime,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#lime,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.lime.max_dv:
   value: 11.599641124913685
@@ -534,14 +534,14 @@ e01.lime.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#lime,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#lime,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.basalt.max_uptake:
   value: 0.31549323989232786
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#basalt,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#basalt,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.basalt.max_dv:
   value: 46.462393247971285
@@ -550,14 +550,14 @@ e01.basalt.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#basalt,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#basalt,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.olivine.max_uptake:
   value: 0.5903620076022276
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#olivine,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#olivine,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.olivine.max_dv:
   value: 79.20860195832908
@@ -566,14 +566,14 @@ e01.olivine.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#olivine,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#olivine,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.host_granitoid.max_uptake:
   value: 0.04263060583159441
   digits: 3
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#host_granitoid,  25 MPa,  solid:water 1,  max final_co2_mineralised_t_per_t
+    ref: reports/stage0-E0.1.csv#host_granitoid,  pore_pressure_base,  solid:water 1,  max final_co2_mineralised_t_per_t
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e01.host_granitoid.max_dv:
   value: -3.025888829606566
@@ -582,7 +582,7 @@ e01.host_granitoid.max_dv:
   sign: always
   source:
     kind: file
-    ref: reports/stage0-E0.1.csv#host_granitoid,  25 MPa,  solid:water 1,  max final_delta_solid_volume_frac
+    ref: reports/stage0-E0.1.csv#host_granitoid,  pore_pressure_base,  solid:water 1,  max final_delta_solid_volume_frac
     hash: accd6b34841340caefaab1abbd16d9d274291a14
 e03.lime.kgw_per_litre:
   value: 1812.486768524304

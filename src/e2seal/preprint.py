@@ -34,10 +34,10 @@ from e2seal.report import (
     GATE0_MIN_DELTA_SOLID_VOLUME_FRAC,
     GATE0_TEMP_MAX_K,
     GATE0_TEMP_MIN_K,
+    ZERO_CELSIUS_OFFSET_K,
     evaluate_gate0,
     pair_e02_cases,
 )
-from e2seal.units import kelvin_to_celsius
 
 WASTES = ("bof_slag", "fly_ash_c", "fly_ash_f", "bayer_red_mud")
 E01_REAGENTS = (*WASTES, "lime", "basalt", "olivine", "host_granitoid")
@@ -140,6 +140,11 @@ def _md_table(text: str, heading: str, where: str) -> list[dict[str, str]]:
     return [dict(zip(header, cells(row), strict=True)) for row in block[2:]]
 
 
+def kelvin_to_celsius(temp_k: float) -> float:
+    """Display conversion, as reports/stage0.md does (e2seal.units is reserved for the engine)."""
+    return temp_k - ZERO_CELSIUS_OFFSET_K
+
+
 def _pct(frac: float) -> float:
     return 100.0 * frac
 
@@ -166,7 +171,7 @@ def build_preprint_values(root: Path) -> dict[str, dict[str, Any]]:
     _run_counts(v, main, frames, index_path)
     _reference_case(v, registry)
     _gate(v, registry, reagents, frames)
-    _equilibrium_and_thermal(v, frames)
+    _equilibrium_and_thermal(v, registry, frames)
     _trace_metals(v, frames)
     _quoted_findings(v, root)
     return v.entries
@@ -342,13 +347,18 @@ def _gate(v: _Values, registry: Registry, reagents: Any, frames: dict[str, pd.Da
             )
 
 
-def _equilibrium_and_thermal(v: _Values, frames: dict[str, pd.DataFrame]) -> None:
+def _equilibrium_and_thermal(
+    v: _Values, registry: Registry, frames: dict[str, pd.DataFrame]
+) -> None:
     e01 = frames["E0.1"]
     path = "reports/stage0-E0.1.csv"
-    base = e01.loc[(e01["pressure_pa"] == 25.0e6) & (e01["solid_water_ratio"] == 1.0)]
+    base = e01.loc[
+        (e01["pressure_pa"] == registry.value("pore_pressure_base"))
+        & (e01["solid_water_ratio"] == 1.0)
+    ]
     for r in E01_REAGENTS:
         rows = base.loc[base["reagent_id"] == r]
-        loc = f"{r}, 25 MPa, solid:water 1, "
+        loc = f"{r}, pore_pressure_base, solid:water 1, "
         uptake = float(rows["final_co2_mineralised_t_per_t"].max())
         dv = _pct(float(rows["final_delta_solid_volume_frac"].max()))
         v.file(

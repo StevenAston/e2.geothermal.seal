@@ -172,7 +172,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.11a — Build the preprint with sci.pub.kit (ADR 0007)
 - **Depends:** T0.11 (draft text in review), ADR 0007 (accepted 2026-12-09)
-- **Status:** doing (claude/opus-5.5)
+- **Status:** review — renders PDF (21 pages, two-column body, one-column appendix) and self-contained HTML on both CI runners with no kit warnings; 131 traced values; default pixi environment unchanged. Waiting for Steve's OK on the clarified done condition. (claude/opus-5.5)
 - **Spec:** §5.6, §7.5; ADR 0007
 - **Branch:** `cp2b-preprint`
 - **Do:**
@@ -183,7 +183,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
   - Replace the hand-kept appendix with `{{< provenance >}}`.
   - Add a CI job that renders PDF and HTML on Windows and Ubuntu with pinned TinyTeX and the kit's `tex-packages.txt`, `latex-auto-install:false`.
   - ~~Wire the kit's reusable `zenodo-deposit.yml` in dry-run mode only.~~ Deferred by Steve (2026-12-10) to a kit release; see Proposed and ADR 0007 decision 7.
-- **Done when:** `paper.qmd` renders to PDF and HTML in CI on both platforms with no `val` errors and no bare-number or hand-written-citation warnings; every result and registry parameter in the text comes from `_values.yml`, and the remaining numbers are sweep coordinates or literature conditions typed with `qty`/`num` beside their citation (AGENTS.md rule 1 exemption; clarified during T0.11a); tests cover the values command; tests and lint pass.
+- **Done when:** `paper.qmd` renders to PDF and HTML in CI on both platforms with no `val` errors and no bare-number or hand-written-citation warnings; every result and registry parameter in the text comes from `_values.yml`; sweep coordinates and cited literature conditions use `qty`/`num` (AGENTS.md rule 1 exemption); the only other numbers are durations (60 days, 14 days, 10 years), "1:1", "100-fold", list and experiment numbering, and identifiers (commit, versions, dates) *(wording clarified during T0.11a; needs Steve's OK)*; CI fails on any kit warning; tests cover the values command; tests and lint pass.
 
 ---
 
@@ -263,6 +263,6 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 - T0.10e: backward Euler at 10⁻⁸ mol, the T0.10a fix, still holds calcite at exactly zero when supersaturation builds slowly. Examples: every basalt fit run at multiplier ≤ 0.15, and the Class C fly ash runs at 0.027–0.13 (SI 4.7–5.3 for two years). Treat any main-grid E0.2 kinetic run whose manifest carries clamp notes as not evaluable. (T0.10g, claude/opus-5.5)
 - sci.pub.kit v0.1.1: give `zenodo-deposit.yml` an input for the pixi environment (e2 keeps Quarto in `paper`, ADR 0007) and let the source archive take files outside `paper-dir` (e2's bibliography, figures and reports). Then wire e2's dry-run deposit and add `docs/preprint/zenodo.yml`. (T0.11a, claude/opus-5.5)
 - sci.pub.kit: in two-column PDF, the `twocolumn.lua` filter turns tables into raw LaTeX before citeproc, so `[@key]` inside a table cell prints literally. T0.11a moved the three reference-case citations below the table as a workaround. (T0.11a, claude/opus-5.5)
-- sci.pub.kit: provenance-appendix references are set in monospace without break points, so long locators (CSV column names with underscores) run into the next column. (T0.11a, claude/opus-5.5)
+- sci.pub.kit: provenance-appendix references are set in monospace without break points, so in two-column layout long locators (CSV column names with underscores) run into the next column. T0.11a puts `\onecolumn` before the appendix as a workaround. Also, plain `scipub-html` output links figures outside the project by a path that breaks under `_output/`; T0.11a sets `embed-resources: true`. (T0.11a, claude/opus-5.5)
 - `e2seal report stage0`: also save figures as PDF so the preprint's LaTeX build gets vector figures (kit SPEC §12 item 4); the preprint uses the PNGs for now. (T0.11a, claude/opus-5.5)
 - Preprint text (T0.11 wording): §2.2 says "24 red mud runs" were flagged for ionic strength above 1 mol/kg. That counts E0.2 kinetic runs only, as `reports/stage0.md` §4 does; E0.1 has another 47 of 63 red mud runs above the limit. (T0.11a, claude/opus-5.5)

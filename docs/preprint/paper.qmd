@@ -54,7 +54,7 @@ Sources for the reference case: gradient monitoring at Cape [@lbnl_cape], resour
 
 All chemistry was computed with PHREEQC [@parkhurst2013] through IPhreeqc [@charlton2011], using the Thermoddem database, version 1.10 [@blanc2012], with a versioned overlay that adds pressure corrections from ion molar volumes [@appelo2014] and Peng–Robinson constants and carbonate-species molar volumes for {{< ce CO2 >}} [@neveu2017]. Without such data, databases can treat {{< ce CO2 >}} as an ideal gas and badly overstate its solubility at these pressures.
 
-{{< ce CO2 >}} solubility was compared with the model of @duan2003. From {{< qty 5 °C >}} to {{< qty 150 °C >}} and {{< qty 0.1 MPa >}} to {{< qty 35 MPa >}} the error was at most {{< val sol.err_to_150c >}}. The model underpredicts solubility at higher temperatures, by {{< val sol.under_200c_lo >}} to {{< val sol.under_200c_hi >}} at {{< qty 200 °C >}} and {{< val sol.under_250c_lo >}} to {{< val sol.under_250c_hi >}} at {{< qty 250 °C >}} ([validation report](../validation/t04.md)). The activity model is B-dot; runs with ionic strength above {{< qty 1 mol/kg >}} of water were flagged ({{< val e02.bayer_red_mud.high_i_runs >}} red mud runs).
+{{< ce CO2 >}} solubility was compared with the model of @duan2003. From {{< qty 5 °C >}} to {{< qty 150 °C >}} and {{< qty 0.1 MPa >}} to {{< qty 35 MPa >}} the error was at most {{< val sol.err_to_150c >}}. The model underpredicts solubility at higher temperatures, by {{< val sol.under_200c_lo >}} to {{< val sol.under_200c_hi >}} at {{< qty 200 °C >}} and {{< val sol.under_250c_lo >}} to {{< val sol.under_250c_hi >}} at {{< qty 250 °C >}} ([validation report](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t04.md)). The activity model is B-dot; runs with ionic strength above {{< qty 1 mol/kg >}} of water were flagged ({{< val e02.bayer_red_mud.high_i_runs >}} red mud runs).
 
 ### Kinetics {#sec-kinetics}
 
@@ -71,7 +71,7 @@ Kinetic runs of the main grid carry a floor of {{< val kin.carbonate_growth_seed
 
 ### Reagents {#sec-reagents}
 
-Each reagent is an assemblage of database minerals based on typical published compositions ([reagent documentation](../reagents.md)). Glassy and poorly characterised phases are represented by crystalline surrogates, so **results for the waste reagents are bounds, not predictions for any particular material**. In the BOF slag assemblage the calcium ferrite is represented by an iron hydrogarnet that reacts quickly, an upper bound on ferrite carbonation. Compositions draw on @chaurand2007, @yildirim2011 and @proctor2000 for slag, @izquierdo2012 and @chancey2010 for fly ash, and @grafe2011 and @mayes2011 for red mud, with certified reference materials where noted in the registry. No supplier assay was used.
+Each reagent is an assemblage of database minerals based on typical published compositions ([reagent documentation](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/reagents.md)). Glassy and poorly characterised phases are represented by crystalline surrogates, so **results for the waste reagents are bounds, not predictions for any particular material**. In the BOF slag assemblage the calcium ferrite is represented by an iron hydrogarnet that reacts quickly, an upper bound on ferrite carbonation. Compositions draw on @chaurand2007, @yildirim2011 and @proctor2000 for slag, @izquierdo2012 and @chancey2010 for fly ash, and @grafe2011 and @mayes2011 for red mud, with certified reference materials where noted in the registry. No supplier assay was used.
 
 Trace Cr, V, Ni, As and Se are assigned to host minerals and released in proportion as the host dissolves. The baseline fluid is anoxic and rock-buffered; an oxic case represents air-saturated conditioning water.
 
@@ -113,7 +113,7 @@ With uncalibrated primary rates, BOF slag and Class C fly ash met the criterion 
 
 ### Effect of rate calibration {#sec-calibration}
 
-Uncalibrated rates overpredict laboratory uptake. For basalt the model gave {{< val lab.basalt.model >}} t {{< ce CO2 >}} per tonne at 60 days ({{< qty 104 °C >}}) against {{< val lab.basalt.measured_lo >}} to {{< val lab.basalt.measured_hi >}} by mass measured at {{< qty 100 °C >}} and {{< qty 30 MPa >}} [@rosenbauer2012]. For olivine it gave {{< val lab.olivine.model >}} t/t at 14 days against {{< val lab.olivine.measured_lo >}} to {{< val lab.olivine.measured_hi >}} t/t at {{< qty 150 °C >}} and {{< qty 15 MPa >}} [@garcia2010] ([comparison](../validation/t010b.md)).
+Uncalibrated rates overpredict laboratory uptake. For basalt the model gave {{< val lab.basalt.model >}} t {{< ce CO2 >}} per tonne at 60 days ({{< qty 104 °C >}}) against {{< val lab.basalt.measured_lo >}} to {{< val lab.basalt.measured_hi >}} by mass measured at {{< qty 100 °C >}} and {{< qty 30 MPa >}} [@rosenbauer2012]. For olivine it gave {{< val lab.olivine.model >}} t/t at 14 days against {{< val lab.olivine.measured_lo >}} to {{< val lab.olivine.measured_hi >}} t/t at {{< qty 150 °C >}} and {{< qty 15 MPa >}} [@garcia2010] ([comparison](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010b.md)).
 
 Scaling all primary dissolution rates by {{< val calib.multiplier >}} fits the olivine uptake at 14 days. A refit to the basalt data gives {{< val calib.multiplier_basalt >}}, a factor of {{< val calib.basalt_ratio >}} lower. The two rocks disagree, so {{< val calib.multiplier >}} is used as the calibration and {{< val calib.multiplier_basalt >}} as a sensitivity. Results below are for {{< qty 50 µm >}}, anoxic cases.
 
@@ -165,7 +165,7 @@ Without sorption or trace solubility phases, which makes these upper estimates f
 
 In oxic water without a sink, BOF slag reached {{< val trace.bof_slag.oxic.cr6_mg_lo >}} to {{< val trace.bof_slag.oxic.cr6_mg_hi >}} of Cr(VI) per kg of water in {{< val trace.bof_slag.oxic.cr6_cases >}} of {{< val trace.bof_slag.oxic.cr6_total >}} cases. In anoxic water Cr(VI) stayed below {{< val trace.bof_slag.anoxic.cr6 >}}. **Any use of BOF slag in this concept would need oxygen-free placement.**
 
-Two sensitivities lower some values ([sorption](../validation/t010c.md), [solubility phases](../validation/t010g.md)):
+Two sensitivities lower some values ([sorption](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010c.md), [solubility phases](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010g.md)):
 
 - Sorption on newly formed hematite, using surface constants measured at {{< qty 25 °C >}} on hydrous ferric oxide [@dzombak1990], cut median peak As from BOF slag to about a tenth and V to about half, left Se unchanged, and moved volume gain by at most {{< val sorption.max_gain_change >}} percentage points. Capacity is an upper bound.
 - Allowing eskolaite ({{< ce Cr2O3 >}}) and {{< ce V2O4 >}} to precipitate held dissolved Cr near {{< val phases.cr_mg >}} and V at {{< val phases.v_mg >}} by two years, after an early V peak of {{< val phases.v_peak_lo >}} to {{< val phases.v_peak_hi >}}. These are lower estimates, and only BOF slag at {{< qty 150 °C >}} was run.
@@ -199,11 +199,15 @@ At the batch level, a {{< ce CO2 >}}-cured seal made from industrial waste is no
 
 ## Code and data availability {.unnumbered}
 
-Code, parameter registry, scenarios, reports and run index: <https://github.com/StevenAston/e2.geothermal.seal>. The main grid ran from commit `b02bad3` with `phreeqcrm` 0.0.20. Every main-grid run has a hashed run key covering its inputs, database and solver version ([run index](../../reports/stage0-run-index.csv)). A reproduction check reran a sample of cached validation runs with byte-identical results ([report](../validation/t010e-repro.md)). Physical, chemical and reagent parameters are held in `data/registry/` with their sources, and the full parameter table is in the [Stage 0 report](../../reports/stage0.md).
+Code, parameter registry, scenarios, reports and run index: <https://github.com/StevenAston/e2.geothermal.seal>. The main grid ran from commit `b02bad3` with `phreeqcrm` 0.0.20. Every main-grid run has a hashed run key covering its inputs, database and solver version ([run index](https://github.com/StevenAston/e2.geothermal.seal/blob/main/reports/stage0-run-index.csv)). A reproduction check reran a sample of cached validation runs with byte-identical results ([report](https://github.com/StevenAston/e2.geothermal.seal/blob/main/docs/validation/t010e-repro.md)). Physical, chemical and reagent parameters are held in `data/registry/` with their sources, and the full parameter table is in the [Stage 0 report](https://github.com/StevenAston/e2.geothermal.seal/blob/main/reports/stage0.md).
 
 ## References {.unnumbered}
 
 ::: {#refs}
 :::
+
+```{=latex}
+\onecolumn
+```
 
 {{< provenance >}}
