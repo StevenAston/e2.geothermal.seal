@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -43,8 +44,15 @@ def _val_keys(text: str) -> set[str]:
     return set(re.findall(r"\{\{< val (\S+) >\}\}", text))
 
 
-def test_committed_values_file_is_current(tmp_path: Path) -> None:
+def test_committed_values_file_is_current() -> None:
     """Regenerating gives the committed bytes: no hand edits, no stale sources."""
+    # Inside the repository: the manifest's figure paths are relative, which fails across
+    # drives (Windows CI keeps its temp folder on another drive from the checkout).
+    with tempfile.TemporaryDirectory(dir=PAPER_DIR) as tmp:
+        _check_regenerated(Path(tmp))
+
+
+def _check_regenerated(tmp_path: Path) -> None:
     result = CliRunner().invoke(
         app,
         [
