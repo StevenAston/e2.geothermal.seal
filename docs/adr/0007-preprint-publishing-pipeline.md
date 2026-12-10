@@ -1,8 +1,8 @@
 # ADR 0007 — Preprint publishing pipeline (sci.pub.kit)
 
-- **Status:** Proposed
+- **Status:** Accepted (approved by Steven Aston, 2026-12-09)
 - **Date:** 2026-12-09
-- **Task:** Proposed follow-up to T0.11 (not yet a task)
+- **Task:** T0.11a
 - **Owner:** Steven Aston
 
 ADR 0006 is reserved for the Stage 1 checkpoint and restart decision (T1.4), so this ADR is numbered 0007.
@@ -21,11 +21,11 @@ Steve has built `sci.pub.kit` (<https://github.com/StevenAston/sci.pub.kit>, MIT
 
 ## Candidates evaluated
 
-| Candidate | Channel | Licence | Platforms | Fit | Verdict |
-| --- | --- | --- | --- | --- | --- |
-| **sci.pub.kit (Quarto `scipub`)** | Extension vendored into the repo with `quarto add`; Quarto 1.11 and Node.js 26 from conda-forge | MIT (kit); MIT (Quarto) | `win-64`, `linux-64` | Value sources map directly onto the registry's `kind` field and onto SPEC §5.5 run keys; the bare-number check carries rule 1 into the text | **Selected** |
-| Plain Markdown plus Pandoc | conda-forge | GPL-2.0 (Pandoc, as a tool) | both | Produces a PDF, but has no value tracing or checks; numbers stay hand-copied | Rejected |
-| Hand-written LaTeX | TeX Live | various free | both | Full control, but no value tracing, and the HTML output is poor | Rejected |
+| Candidate                         | Channel                                                                                         | Licence                     | Platforms            | Fit                                                                                                                                         | Verdict      |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| **sci.pub.kit (Quarto `scipub`)** | Extension vendored into the repo with `quarto add`; Quarto 1.11 and Node.js 26 from conda-forge | MIT (kit); MIT (Quarto)     | `win-64`, `linux-64` | Value sources map directly onto the registry's `kind` field and onto SPEC §5.5 run keys; the bare-number check carries rule 1 into the text | **Selected** |
+| Plain Markdown plus Pandoc        | conda-forge                                                                                     | GPL-2.0 (Pandoc, as a tool) | both                 | Produces a PDF, but has no value tracing or checks; numbers stay hand-copied                                                                | Rejected     |
+| Hand-written LaTeX                | TeX Live                                                                                        | various free                | both                 | Full control, but no value tracing, and the HTML output is poor                                                                             | Rejected     |
 
 ## Decision
 

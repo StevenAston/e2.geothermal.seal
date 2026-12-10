@@ -170,6 +170,21 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 - **Do:** preprint draft in `docs/preprint/`, `CITATION.cff` (ORCID 0009-0001-0772-9932), `.zenodo.json`.
 - **Done when:** Steve approves the draft for upload to Zenodo.
 
+### T0.11a — Build the preprint with sci.pub.kit (ADR 0007)
+- **Depends:** T0.11 (draft text in review), ADR 0007 (accepted 2026-12-09)
+- **Status:** todo
+- **Spec:** §5.6, §7.5; ADR 0007
+- **Branch:** `cp2b-preprint`
+- **Do:**
+  - Add Quarto 1.11 and Node.js 26 in a separate pixi `paper` feature and environment; the default environment is unchanged.
+  - Vendor the `scipub` extension at `v0.1.0` with `quarto add`; commit `_extensions/scipub/`, ignore its `node_modules/`.
+  - Convert `docs/preprint/stage0-preprint.md` to `docs/preprint/paper.qmd`. Keep the wording except where the kit's checks flag it; use `ce`, `pu`, `qty` and `val` shortcodes and `[@key]` citations.
+  - Add an `e2seal report preprint-values` command that writes `docs/preprint/_values.yml` (registry, run-key and hashed-file sources; assumptions also in SPEC §11) and `figure-provenance.json` (figure → run keys).
+  - Replace the hand-kept appendix with `{{< provenance >}}`.
+  - Add a CI job that renders PDF and HTML on Windows and Ubuntu with pinned TinyTeX and the kit's `tex-packages.txt`, `latex-auto-install:false`.
+  - Wire the kit's reusable `zenodo-deposit.yml` in dry-run mode only; no Zenodo calls.
+- **Done when:** `paper.qmd` renders to PDF and HTML in CI on both platforms with no `val` errors and no bare-number or hand-written-citation warnings; every number in the text comes from `_values.yml` or is marked `.literal` with a reason; tests cover the values command; tests and lint pass.
+
 ---
 
 ## Stage 1 — 1D column (SPEC §8)
@@ -244,5 +259,5 @@ Agents add out-of-scope ideas here as one line each: what, why, which task it wo
 - Engine: before trimming output, time DB load, `RunString`, table extraction and result writing separately. Then benchmark precomputed temperature-only Arrhenius factors in isothermal inputs, checking clamp histories, warnings and two-year metrics against ADR 0005. (T0.10c performance review)
 - Kinetics: the T0.10a mode-B calcite clamp is still unsolved when supersaturation builds slowly. A 10⁻¹² mol tolerance failed both globally and on calcite/magnesite only (`nucleating_tolerance_mol`; three 1-hour pilots timed out), because PHREEQC has no relative tolerance. Untested alternatives: a tiny initial calcite/magnesite inventory so growth never starts from M = 0, or rescaling the secondary inventories. Either changes run keys, so it needs Steve's decision. (T0.10g, claude/opus-5.5) — **Accepted by Steve 2026-12-05 as T0.10h (seeding).**
 - T0.10e: diagnose the T0.10g trace-phase stalls at 204 °C: `e05_trace_phases_check_0002_bof_slag` (50 µm, stopped at simulated day 154 after 2 h) and `_0003_bof_slag` (200 µm, day 0.14). Their no-phase twins took about 10 min. (T0.10g, claude/opus-5.5) — Update (T0.10h): uncapped, `_0002` reached 10 years in 19,507 s, then the clamp guard rejected it (calcite at zero from day 191, SI +5.88), so it is slow and clamped, not hung. A seeded rerun would cure the clamp but takes over 2 hours, so it needs Steve's go-ahead.
-- Preprint: build the Stage 0 preprint with sci.pub.kit (Quarto `scipub`, `v0.1.0`). Convert `docs/preprint/stage0-preprint.md` to `paper.qmd`, generate `_values.yml` and the figure manifest from the registry and run keys, and replace the hand-kept appendix with the generated provenance appendix. Every preprint number then traces to a source, and the PDF is ready for Zenodo. Needs ADR 0007 (`docs/adr/0007-preprint-publishing-pipeline.md`, Proposed). (T0.11 follow-up, claude/opus-5.5)
+- Preprint: build the Stage 0 preprint with sci.pub.kit (Quarto `scipub`, `v0.1.0`). Convert `docs/preprint/stage0-preprint.md` to `paper.qmd`, generate `_values.yml` and the figure manifest from the registry and run keys, and replace the hand-kept appendix with the generated provenance appendix. Every preprint number then traces to a source, and the PDF is ready for Zenodo. Needs ADR 0007 (`docs/adr/0007-preprint-publishing-pipeline.md`, Proposed). (T0.11 follow-up, claude/opus-5.5) — **Accepted by Steve 2026-12-09 as T0.11a (ADR 0007 accepted).**
 - T0.10e: backward Euler at 10⁻⁸ mol, the T0.10a fix, still holds calcite at exactly zero when supersaturation builds slowly. Examples: every basalt fit run at multiplier ≤ 0.15, and the Class C fly ash runs at 0.027–0.13 (SI 4.7–5.3 for two years). Treat any main-grid E0.2 kinetic run whose manifest carries clamp notes as not evaluable. (T0.10g, claude/opus-5.5)
