@@ -10,7 +10,7 @@ bibliography: ../../data/bib/references.json
 csl: _extensions/scipub/csl/elsevier-harvard.csl
 # _values.yml file sources are paths from the repository root.
 scipub-values-root: ../..
-scipub-figure-manifest: ../../reports/stage0_figure_manifests.json
+scipub-figure-manifest: figure-provenance.json
 
 format:
   scipub-pdf: default

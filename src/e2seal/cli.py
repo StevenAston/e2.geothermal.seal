@@ -18,6 +18,7 @@ from e2seal.batch import (
     run_batch_scenarios,
 )
 from e2seal.engine import PhreeqcExecutionError, resolve_thermo_database
+from e2seal.preprint import PreprintValuesError, write_figure_manifest, write_preprint_values
 from e2seal.reagents import ReagentLibrary, load_and_validate_reagents
 from e2seal.registry import RegistryValidationError, load_and_validate
 from e2seal.report import render_stage0
@@ -474,4 +475,32 @@ def report_stage0(
     typer.echo(
         f"Stage 0 report generated: {res.report_path} | Gate 0: {res.gate0.verdict} "
         f"| Figures: {len(res.figure_paths)} | Manifest index: {res.manifests_json_path}"
+    )
+
+
+@report_app.command("preprint-values")
+def report_preprint_values(
+    root: Annotated[
+        Path,
+        typer.Option("--root", help="Repository root holding reports/, data/ and docs/."),
+    ] = Path("."),
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="Values file for the preprint's val shortcodes."),
+    ] = Path("docs/preprint/_values.yml"),
+    manifest_out: Annotated[
+        Path,
+        typer.Option("--manifest-out", help="Figure manifest for the provenance appendix."),
+    ] = Path("docs/preprint/figure-provenance.json"),
+) -> None:
+    """Write the preprint values file and figure manifest from committed reports (ADR 0007)."""
+    try:
+        count = write_preprint_values(root, out)
+        figures = write_figure_manifest(root, manifest_out)
+    except (PreprintValuesError, RegistryValidationError, FileNotFoundError, KeyError) as exc:
+        typer.echo(f"Preprint values failed:\n{exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(
+        f"Preprint values written: {out} | entries: {count} "
+        f"| figure manifest: {manifest_out} ({figures} figures)"
     )

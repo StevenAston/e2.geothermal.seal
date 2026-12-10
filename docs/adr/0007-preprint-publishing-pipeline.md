@@ -37,7 +37,7 @@ Adopt sci.pub.kit, pinned to a release tag (initially `v0.1.0`), for the Stage 0
 4. **Values come from the project, not from hand.** An `e2seal` CLI command (e.g. `e2seal report preprint-values`) writes `docs/preprint/_values.yml` from the registry (`kind: registry`), from run outputs keyed by SPEC §5.5 run keys (`kind: run`), and from committed report files (`kind: file`, hashed). Unsourced values use `kind: assumption` and must also appear in SPEC §11 (rule 2).
 5. **Figure provenance** comes from a generated `figure-provenance.json` manifest that maps each figure to its run keys.
 6. **TeX.** TinyTeX is installed once per machine with `quarto install tinytex` plus the kit's `tex-deps` task. CI renders both the PDF and the HTML on Windows and Ubuntu, installing a pinned TinyTeX release and the kit's `tex-packages.txt` as the kit's own CI does (kit ADR 0001), with `latex-auto-install:false` so a missing package fails the build instead of being fetched.
-7. **Zenodo.** The deposit uses the kit's reusable `zenodo-deposit.yml` workflow, which creates a draft only; Steve publishes it.
+7. **Zenodo.** The deposit uses the kit's reusable `zenodo-deposit.yml` workflow, which creates a draft only; Steve publishes it. *Deferred (Steve, 2026-12-10, during T0.11a):* the v0.1.0 workflow runs `pixi run quarto` in the default environment and archives only files inside the paper folder, which conflicts with decision 1 and with the bibliography and figures living outside `docs/preprint/`. Wiring waits for a kit release that fixes both.
 
 ## Consequences
 
