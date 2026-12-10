@@ -1,0 +1,64 @@
+title: scipub
+author: Steven Aston
+version: 0.1.0
+quarto-required: ">=1.11.0"
+contributes:
+  formats:
+    common:
+      shortcodes:
+        - shortcodes/ce.lua
+        - shortcodes/pu.lua
+        - shortcodes/qty.lua
+        - shortcodes/num.lua
+        - shortcodes/val.lua
+        - shortcodes/provenance.lua
+      # Numeric citations by default (SPEC §2). Author-date alternative:
+      #   csl: _extensions/scipub/csl/elsevier-harvard.csl
+      csl: csl/elsevier-with-titles.csl
+      link-citations: true
+      number-sections: true
+    pdf:
+      pdf-engine: pdflatex
+      keep-tex: true
+      # House style (T3b): article class, two columns switched on in
+      # before-body.tex; `two-column: false` for one column.
+      documentclass: article
+      classoption: [10pt]
+      papersize: letter
+      geometry:
+        - top=19mm
+        - bottom=22mm
+        - left=19mm
+        - right=19mm
+        - columnsep=7mm
+        - headsep=5mm
+      date-format: long
+      include-in-header: latex/preamble.tex
+      template-partials:
+        - latex/title.tex
+        - latex/before-body.tex
+      filters:
+        - path: filters/values.lua
+          at: post-quarto
+        - path: filters/checks.lua
+          at: post-quarto
+        - path: filters/twocolumn.lua
+          at: post-render
+        - path: filters/summary.lua
+          at: post-render
+      default-image-extension: pdf
+    html:
+      default-image-extension: svg
+      # Maths becomes inline SVG at build time (ADR 0003, filters/htmlmath.lua),
+      # so no MathJax script is loaded. `scipub-html-math: cdn` keeps MathJax
+      # 4 from the CDN instead (it loads mhchem on demand).
+      html-math-method: mathjax
+      filters:
+        - path: filters/values.lua
+          at: post-quarto
+        - path: filters/checks.lua
+          at: post-quarto
+        - path: filters/htmlmath.lua
+          at: post-render
+        - path: filters/summary.lua
+          at: post-render

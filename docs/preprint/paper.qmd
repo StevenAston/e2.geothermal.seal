@@ -1,12 +1,17 @@
-# Batch geochemical screening of CO₂-cured industrial wastes for a mineral seal between stacked enhanced geothermal reservoirs
-
-Steven Aston ([ORCID 0009-0001-0772-9932](https://orcid.org/0009-0001-0772-9932))
+---
+title: "Batch geochemical screening of CO₂-cured industrial wastes for a mineral seal between stacked enhanced geothermal reservoirs"
+author:
+  - name: Steven Aston
+    orcid: 0009-0001-0772-9932
+    affiliations:
+      - name: Independent researcher
+date: 2026-12-09
+keywords: [enhanced geothermal systems, CO₂ mineralisation, PHREEQC, steel slag, fly ash, fracture sealing]
+abstract: |
+  A cooled enhanced geothermal system (EGS) reservoir could be reused by drilling a hotter level beneath it from the same pad, provided the two levels do not short-circuit. We ask whether a seal made from industrial waste solids cured with CO₂ is chemically plausible. This first stage uses PHREEQC batch calculations at 25 MPa to screen basic oxygen furnace (BOF) steel slag, Class C and Class F fly ash and Bayer red mud, with basalt, olivine and lime for comparison. The screening criterion was a net solid-volume gain of at least 10 % within two years at 150–222 °C, scored conservatively as the smaller of a kinetic-precipitation and an equilibrium-precipitation run. BOF slag and Class C fly ash met it. With uncalibrated dissolution rates their best gains were +73.5 % and +28.0 %. With rates scaled to laboratory olivine uptake, BOF slag gained about +56 % and Class C ash about +11 %; at a lower, basalt-fitted rate Class C ash fell just short (+9.3 to +9.7 %), and BOF slag was not run. Class F ash and red mud did not meet the criterion. In the batch heating tests, little carbonate precipitated from the separated fluid: filling one litre of pore would take at least 2,032 kg of water for the best waste (Class C ash), 10,999 kg for BOF slag and 1,812 kg even for lime. This low yield points towards reacting solids placed where the seal is wanted, although flow volumes, deposit location and effect on permeability were not modelled. BOF slag releases substantial Cr and V in the model and, in oxic water, hexavalent chromium. These are batch results with surrogate mineral phases and partly uncalibrated kinetics. They do not show that a seal forms, lowers permeability or lasts.
+---
 
 Draft preprint, not peer reviewed. Version 0.1.0. Text and figures: CC-BY-4.0. Code: MIT.
-
-## Abstract
-
-A cooled enhanced geothermal system (EGS) reservoir could be reused by drilling a hotter level beneath it from the same pad, provided the two levels do not short-circuit. We ask whether a seal made from industrial waste solids cured with CO₂ is chemically plausible. This first stage uses PHREEQC batch calculations at 25 MPa to screen basic oxygen furnace (BOF) steel slag, Class C and Class F fly ash and Bayer red mud, with basalt, olivine and lime for comparison. The screening criterion was a net solid-volume gain of at least 10 % within two years at 150–222 °C, scored conservatively as the smaller of a kinetic-precipitation and an equilibrium-precipitation run. BOF slag and Class C fly ash met it. With uncalibrated dissolution rates their best gains were +73.5 % and +28.0 %. With rates scaled to laboratory olivine uptake, BOF slag gained about +56 % and Class C ash about +11 %; at a lower, basalt-fitted rate Class C ash fell just short (+9.3 to +9.7 %), and BOF slag was not run. Class F ash and red mud did not meet the criterion. In the batch heating tests, little carbonate precipitated from the separated fluid: filling one litre of pore would take at least 2,032 kg of water for the best waste (Class C ash), 10,999 kg for BOF slag and 1,812 kg even for lime. This low yield points towards reacting solids placed where the seal is wanted, although flow volumes, deposit location and effect on permeability were not modelled. BOF slag releases substantial Cr and V in the model and, in oxic water, hexavalent chromium. These are batch results with surrogate mineral phases and partly uncalibrated kinetics. They do not show that a seal forms, lowers permeability or lasts.
 
 ## 1. Introduction
 

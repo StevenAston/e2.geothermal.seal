@@ -1,0 +1,38 @@
+$-- scipub before-body partial (T3b): AASTeX-like title block. Two columns by
+$-- default via \twocolumn[...] so the title block spans the page; one column
+$-- when the document sets `two-column: false` (the filter sets scipub-onecolumn).
+\makeatletter
+\newcommand{\scipub@frontmatter}{%
+  \begin{center}
+    {\large\bfseries $title$\par}
+$if(subtitle)$
+    \vspace{0.5ex}{\normalsize $subtitle$\par}
+$endif$
+    \vspace{1.5ex}
+    {\small $for(by-author)$\textsc{$if(it.orcid)$\href{https://orcid.org/$it.orcid$}{$it.name.literal$}$else$$it.name.literal$$endif$}$if(it.orcid)$\,\orcidlink{$it.orcid$}$endif$$if(it.affiliations)$\textsuperscript{$for(it.affiliations)$$it.number$$sep$,$endfor$}$endif$$sep$, $endfor$\par}
+    \vspace{1ex}
+    {\footnotesize\itshape $for(by-affiliation)$\textsuperscript{$it.number$}$if(it.department)$$it.department$, $endif$$it.name$$if(it.city)$, $it.city$$endif$$if(it.region)$, $it.region$$endif$$if(it.country)$, $it.country$$endif$\par
+    $endfor$}
+  \end{center}
+$if(abstract)$
+  \vspace{1ex}
+  \begin{center}\small ABSTRACT\end{center}
+  \vspace{-1ex}
+  \begin{list}{}{\setlength{\leftmargin}{0.08\textwidth}\setlength{\rightmargin}{0.08\textwidth}}
+    \item[]\small $abstract$
+  \end{list}
+$endif$
+$if(keywords)$
+  \begin{list}{}{\setlength{\leftmargin}{0.08\textwidth}\setlength{\rightmargin}{0.08\textwidth}}
+    \item[]\small\textit{Keywords:} $for(keywords)$$it$$sep$ --- $endfor$
+  \end{list}
+$endif$
+  \vspace{2ex}%
+}
+$if(scipub-onecolumn)$
+\scipub@frontmatter
+$else$
+\twocolumn[\scipub@frontmatter]
+$endif$
+\makeatother
+\thispagestyle{scipubfirst}

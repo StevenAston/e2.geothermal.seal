@@ -172,7 +172,7 @@ Statuses: `todo` · `doing (<agent/model>)` · `review` · `done` · `blocked (<
 
 ### T0.11a — Build the preprint with sci.pub.kit (ADR 0007)
 - **Depends:** T0.11 (draft text in review), ADR 0007 (accepted 2026-12-09)
-- **Status:** todo
+- **Status:** doing (claude/opus-5.5)
 - **Spec:** §5.6, §7.5; ADR 0007
 - **Branch:** `cp2b-preprint`
 - **Do:**
